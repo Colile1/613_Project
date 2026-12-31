@@ -50,9 +50,9 @@ Until now the app could only check payments it invented. This release lets a per
 |---|---|---|---|---|
 | 1 | Read a CSV of payments: amounts, dates, column guesses, card numbers masked before storage | 24 | Messy test files import correctly and no full card number is stored | Done |
 | 2 | Rules for a file, with a reason for every flag | 24 | Velocity counts equal the live engine's counts on the same payments | Done |
-| 3 | Review page: open an alert, mark it fraud or false alarm, add a note | 18 | Decisions survive a reload; no network request during an import | Open |
-| 4 | Suggest limits from those decisions | 25 | The predicted numbers equal the numbers after applying the suggestion | Open |
-| 5 | Report to print or send, and a CSV of flagged payments | 26 | One self-contained page with no full card number | Open |
+| 3 | Review page: open an alert, mark it fraud or false alarm, add a note | 18 | Decisions survive a reload; no network request during an import | Done |
+| 4 | Suggest limits from those decisions | 25 | The predicted numbers equal the numbers after applying the suggestion | Done |
+| 5 | Report to print or send, and a CSV of flagged payments | 26 | One self-contained page with no full card number | Done |
 | 6 | Test the rules on public card data | 17 | A results table, or a written reason why no public dataset fits | Done: 25 of 26 stolen cards found in unseen weeks, 1.23% of honest payments flagged |
 
 The live-stream engine is not reused for files. Its amount rule compares a payment with the last 10 minutes of its category, and a small shop often has no other payment in that time.

@@ -1,0 +1,31 @@
+# steps.py : what every journey does - open the site, go to a page, take a screenshot
+
+import os
+from pathlib import Path
+
+START_MS = 180000     # the first visit downloads about 6 MB
+
+
+# A page that records everything that goes wrong on it.
+def open_page(browser, url, width=1366, height=850, **options):
+    context = browser.new_context(viewport={"width": width, "height": height}, **options)
+    page = context.new_page()
+    page.problems = []
+    page.on("console", lambda m: page.problems.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: page.problems.append(str(e)))
+    page.goto(url, timeout=START_MS)
+    page.wait_for_selector(".page-head", timeout=START_MS)
+    return page
+
+
+# Opens a page of the app and waits until that page, not the previous one, has rendered.
+def visit(page, name):
+    page.evaluate("name => { location.hash = '#/' + name; }", name)
+    page.wait_for_function("name => { const m = document.querySelector('main'); return m.dataset.page === name && m.ariaBusy === 'false'; }", arg=name, timeout=60000)
+    page.wait_for_timeout(500)      # charts draw on the next frame
+    assert page.locator("main .page-head").is_visible(), name
+
+
+def shot(page, name):
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=str(Path(os.environ["SHOTS"]) / f"{name}.png"))

@@ -7,6 +7,7 @@ import { loadPrefs, pref, setPref, prefsChangedElsewhere } from './prefs.js';
 import { openSessions } from './sessions.js';
 import overview from './views/overview.js';
 import lab from './views/lab.js';
+import checks from './views/checks.js';
 import extract from './views/extract.js';
 import ingest from './views/ingest.js';
 import transform from './views/transform.js';
@@ -22,6 +23,7 @@ import about from './views/about.js';
 const NAV = [
   { key: 'overview', label: 'Overview', icon: 'dashboard', view: overview },
   { key: 'lab', label: 'Fraud Lab', icon: 'experiment', view: lab },
+  { key: 'checks', label: 'Check payments', icon: 'fact_check', view: checks },
   { key: 'extract', label: 'Extract', icon: 'input', step: 1, view: extract },
   { key: 'ingest', label: 'Ingest', icon: 'move_to_inbox', step: 2, view: ingest },
   { key: 'transform', label: 'Transform', icon: 'transform', step: 3, view: transform },
@@ -56,6 +58,7 @@ async function route() {
   state.route = item.key;
   state.sub = sub || null;
   setPref('route', item.key + (sub ? '/' + sub : ''));
+  document.getElementById('sim-controls').hidden = item.key === 'checks';     // the live stream plays no part there
   renderRail();
   state.current = item.view;
   const page = h('div', { class: 'page' });

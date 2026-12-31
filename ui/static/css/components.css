@@ -155,6 +155,29 @@ main[aria-busy="true"] .page:empty::before { content: "Loading..."; color: var(-
 .tour a:hover { background: var(--surface-2); }
 .tour b { font-weight: 500; }
 
+/* Check payments */
+[hidden] { display: none !important; }
+a.btn { text-decoration: none; }
+.drop { border: 1.5px dashed var(--outline); border-radius: 12px; padding: 28px 20px; text-align: center; display: grid; gap: 12px; }
+.drop.over { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
+.drop p { margin: 0; }
+.file-input, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.file-input:focus-visible + label { outline: 2px solid var(--primary); outline-offset: 2px; }
+.privacy { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; }
+.map-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.case-filter { flex-wrap: wrap; max-width: 100%; }
+.case-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+.case-list { display: grid; gap: 8px; max-height: 70vh; overflow: auto; padding: 2px; }
+.case { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--outline-variant); background: var(--surface-1);
+  color: var(--on-surface); font: 14px/1.45 var(--font); cursor: pointer; min-width: 0; }
+.case > * { min-width: 0; overflow-wrap: anywhere; }
+.case:hover { border-color: var(--primary); }
+.case.on { background: var(--secondary-container); border-color: var(--primary); color: var(--on-secondary-container); }
+.case-detail { background: var(--surface-1); border: 1px solid var(--outline-variant); border-radius: var(--radius); padding: 16px 20px; min-width: 0; scroll-margin-top: 8px; }
+.reason { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+.switch { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+ul.plain { margin: 0; padding-left: 18px; }
+
 /* Start-up screen of the in-browser edition */
 .boot { position: fixed; inset: 0; z-index: 80; background: var(--surface); display: grid; place-items: center; padding: 24px; overflow: auto; }
 .boot-box { max-width: 520px; }
@@ -173,10 +196,17 @@ main[aria-busy="true"] .page:empty::before { content: "Loading..."; color: var(-
 a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 1100px) {
   .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lab-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-fields, .map-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .case-layout { grid-template-columns: minmax(0, 1fr); }
+  .case-list { max-height: 40vh; }
 }
 @media (max-width: 720px) {
   .preset { min-height: 0; }
+  .map-fields { grid-template-columns: minmax(0, 1fr); }
+  .g4.totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .totals .card { padding: 12px 14px; }
   main .row, main select { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

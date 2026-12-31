@@ -8,6 +8,8 @@ A feature is in the public demo only if it serves a step below.
 
 **Pieter, data engineering lead.** He interviews the people Thandi shortlists. He wants to know whether the candidate understands event time, windows and trade-offs, or only followed a tutorial. His frustration: dashboards that look good but give no reasons for the numbers.
 
+**Nomsa, shop owner.** She takes card payments all day and hears about fraud weeks later, when the bank takes the money back. She can export a CSV from her card machine but has nobody to analyse it. Her frustration: tools that want her customers' payments uploaded somewhere, and warnings without a reason.
+
 ## Journey 1: a new visitor tries to beat the pipeline (core)
 
 | Step | What they do | What they see | What could go wrong | How the app answers it |
@@ -38,3 +40,15 @@ A feature is in the public demo only if it serves a step below.
 | 3 | Come back the next day | Their session as they left it | They worry about where the data went | Everything is stored in their own browser |
 
 **Success signal:** the visitor gets a query result or export.
+
+## Journey 4: a shop owner checks a month of payments
+
+| Step | What they do | What they see | What could go wrong | How the app answers it |
+|---|---|---|---|---|
+| 1 | Open Check payments and choose a file, or the sample shop | The columns it recognised, next to the first lines | They worry about uploading customers' payments | The file is read on their own device, and card numbers are cut to four digits before anything is saved |
+| 2 | Press "Check these payments" | Alerts, largest first, each with its reason | Dates or amounts were misread | Lines that cannot be read are left out and listed with their line numbers |
+| 3 | Mark each alert as fraud or false alarm | The next alert, with that card's payments around it | They stop halfway | Every decision is saved, and the check reopens where they left it |
+| 4 | Open Limits | One suggestion, based on their decisions | They trust it too much | It says what it cannot know: fraud that no rule flagged |
+| 5 | Press Report | One page to print or send | The reader takes an alert as proof | The report calls itself a screening aid |
+
+**Success signal:** they have a report with every alert decided.

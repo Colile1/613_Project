@@ -2,10 +2,12 @@
 # The file arrives as text from the page. In the browser edition that is a
 # message inside the same tab, so the payments never leave the device.
 
-from ui.screening import cases, columns, rules, sample, tuning
+from ui.screening import cases, columns, report, rules, sample, tuning
+from ui.screening.masking import hide_numbers
 from ui.screening.payments import read_payments
 from ui.screening.reader import FileProblem, read_table
 from ui.storage import checks
+from ui.storage.db import now_iso
 
 MAX_CHARACTERS = 20_000_000
 PREVIEW_ROWS = 5
@@ -53,7 +55,7 @@ def list_checks(ctx, q):
 @friendly
 def preview(ctx, body):
     table = table_of(str(body.get("text", "")))
-    return {"columns": table["columns"], "rows": [cells for _, cells in table["rows"][:PREVIEW_ROWS]], "lines": len(table["rows"]),
+    return {"columns": table["columns"], "rows": [[hide_numbers(c) for c in cells] for _, cells in table["rows"][:PREVIEW_ROWS]], "lines": len(table["rows"]),
             "guess": columns.guess(table), "fields": [{"key": k, "label": label, "required": required} for k, (label, required, _) in columns.FIELDS.items()]}
 
 
@@ -78,19 +80,23 @@ def import_sample(ctx, body):
     return store(ctx, sample.NAME, sample.build())
 
 
+# (check, measurements, cases) of one check, with the decisions made so far.
+def open_cases(ctx, check_id):
+    check, measured = load(ctx, check_id)
+    return check, measured, cases.build(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+
+
 # GET /api/checks/open?id= - the cases and totals of one check
 @friendly
 def open_check(ctx, q):
-    check, measured = load(ctx, q.get("id", 0))
-    found = cases.build(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+    check, measured, found = open_cases(ctx, q.get("id", 0))
     return {"id": check["id"], "name": check["name"], "created_at": check["created_at"], "settings": check["settings"], "facts": check["facts"], "rules": rules.RULES,
             "summary": cases.summary(check["payments"], measured, check["settings"], found), "cases": found}
 
 
 # The case that holds a line, with the check around it.
 def find_case(ctx, check_id, key):
-    check, measured = load(ctx, check_id)
-    found = cases.build(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+    check, measured, found = open_cases(ctx, check_id)
     case = next((c for c in found if c["key"] == int(key)), None)
     if case is None:
         raise FileProblem("This alert no longer exists with the current limits.")
@@ -109,6 +115,17 @@ def case_view(ctx, q):
 def tuning_view(ctx, q):
     check, measured = load(ctx, q.get("id", 0))
     return tuning.explore(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+
+
+# GET /api/checks/export?id=&format=html|csv (file download)
+@friendly
+def export(ctx, q):
+    check, measured, found = open_cases(ctx, q.get("id", 0))
+    if q.get("format") == "csv":
+        return {"__file__": {"name": report.file_name(check["name"], "-flagged.csv"), "type": "text/csv",
+                             "body": "\ufeff" + report.flagged_csv(check["payments"], measured, check["settings"], found)}}
+    totals = cases.summary(check["payments"], measured, check["settings"], found)
+    return {"__file__": {"name": report.file_name(check["name"], "-report.html"), "type": "text/html", "body": report.page(check, totals, found, now_iso())}}
 
 
 # POST /api/checks/decide {id, key, verdict: fraud|ok|null, note}

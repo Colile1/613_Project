@@ -138,3 +138,17 @@ def test_deleting_a_check_removes_its_payments_from_the_file(ctx):
     assert api_checks.list_checks(ctx, {})["checks"] == [] and "no longer exists" in api_checks.open_check(ctx, {"id": check})["error"]
     ctx.db.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     assert b"findme-zebra" not in ctx.db.path.read_bytes()
+
+
+def test_report_and_csv_are_safe_and_complete(ctx):
+    text = "date,amount,card,description\n" + "".join(f"2026-01-01 10:0{i}:00,{10 + i},4111111111111111,{d}\n" for i, d in enumerate(["=HYPERLINK(1)", "<script>x</script>", "a", "b", "c", "+d", "e", "@f"]))
+    check = api_checks.import_file(ctx, {"name": "<b>Shop</b> & Co", "text": text, "mapping": {"when": 0, "amount": 1, "card": 2, "merchant": 3}})["id"]
+    api_checks.save_settings(ctx, {"id": check, "slow_limit": 1, "fast_on": False})
+    case = api_checks.open_check(ctx, {"id": check})["cases"][0]
+    api_checks.decide(ctx, {"id": check, "key": case["key"], "verdict": "fraud", "note": "<i>sure</i>"})
+    page, table = (api_checks.export(ctx, {"id": check, "format": f})["__file__"] for f in ("html", "csv"))
+    assert page["name"] == "b-shop-b-co-report.html" and "<script" not in page["body"] and "<i>" not in page["body"] and "&lt;i&gt;sure" in page["body"]
+    assert "1 alert confirmed as fraud" in page["body"] and "More than 1 payments" in page["body"] and "in 5 minutes" not in page["body"]
+    assert "4111111111111111" not in page["body"] + table["body"]
+    rows = table["body"].splitlines()
+    assert len(rows) == 1 + case["flagged"] and "'+d" in table["body"] and "'@f" in table["body"] and rows[1].count("Fraud") == 1

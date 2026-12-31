@@ -16,7 +16,7 @@ SHARED_GET = {
     "/api/sessions/export": api_sessions.export_session,
     "/api/sql/schema": api_query.schema, "/api/sql/profile": api_query.profile,
     "/api/sql/export": api_query.export, "/api/sql/saved": api_query.saved,
-    "/api/checks": api_checks.list_checks, "/api/checks/open": api_checks.open_check, "/api/checks/case": api_checks.case_view, "/api/checks/tuning": api_checks.tuning_view,
+    "/api/checks": api_checks.list_checks, "/api/checks/open": api_checks.open_check, "/api/checks/case": api_checks.case_view, "/api/checks/tuning": api_checks.tuning_view, "/api/checks/export": api_checks.export,
 }
 SHARED_POST = {
     "/api/sim/start": api_write.sim_start, "/api/sim/stop": api_write.sim_stop, "/api/sim/speed": api_write.sim_speed,
