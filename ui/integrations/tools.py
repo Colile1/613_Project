@@ -8,6 +8,7 @@ from ui.integrations.project_files import ROOT
 
 STUDIES = {
     "velocity": ("ui.etl.velocity_study", "docs/decisions/velocity_study_results.md", "velocity_results"),
+    "slow_velocity": ("ui.etl.slow_velocity_study", "docs/decisions/slow_velocity_results.md", "slow_velocity_results"),
     "amount": ("ui.etl.amount_study", "docs/decisions/amount_rule_results.md", "amount_results"),
 }
 CHROME_PATHS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",

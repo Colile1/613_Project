@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from ui.etl.timeutil import iso_s, floor_minute, parse_iso
 from ui.etl.ingest import lag_seconds
+from ui.etl.warehouse import all_alerts
 
 
 # Pure function: keeps docs whose card tier / category pass the slicers.
@@ -47,7 +48,7 @@ def live_operations(c, events, tiers, f):
     for d in enriched:
         spend[d["merchant_category"] or "(missing)"] += d["amount"]
     lags = [lag_seconds(e) for e in events]
-    alerts = c["velocity"] + c["high_amount"]
+    alerts = all_alerts(c)
     latest = max((a["detected_at"] for a in alerts), default=None)
     recent = [a for a in alerts if latest and parse_iso_s(a["detected_at"]) >= parse_iso_s(latest) - timedelta(minutes=5)]
     return {
@@ -65,7 +66,7 @@ def live_operations(c, events, tiers, f):
 
 # Pure function: Fraud Trends page incl. top-10 flagged cards.
 def fraud_trends(c, metadata, tiers, f):
-    types = {"VELOCITY": c["velocity"], "HIGH_AMOUNT": c["high_amount"]}
+    types = {"VELOCITY": c["velocity"], "SLOW_VELOCITY": c["slow_velocity"], "HIGH_AMOUNT": c["high_amount"]}
     if f.get("alert_type"):
         types = {f["alert_type"]: types[f["alert_type"]]}
     types = {k: slice_docs(v, tiers, f) for k, v in types.items()}
@@ -111,6 +112,6 @@ def pipeline_health(c, events, result):
 # Pure function: Card Detail drill-through for one card.
 def card_detail(c, metadata, card_id):
     tx = [d for d in c["enriched"] if d["card_id"] == card_id]
-    al = [a for a in c["velocity"] + c["high_amount"] if a["card_id"] == card_id]
+    al = [a for a in all_alerts(c) if a["card_id"] == card_id]
     return {"card": metadata.get(card_id, {"card_id": card_id}), "transactions": tx[-200:],
             "alerts": len(al), "high_amount": sum(1 for a in al if a["alert_type"] == "HIGH_AMOUNT")}

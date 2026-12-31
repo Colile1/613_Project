@@ -119,7 +119,7 @@ This was decided in two steps on 2026-10-15. First, the baseline moved from the 
 
 - The fraud-spike model (one payment 8-25 times larger than usual) is also an assumption; it drives the query 5 numbers above. Re-run with `python -m ui.etl.amount_study`.
 
-- The attack model (8-15 payments within one second) is an assumption. Slower card testing, for example one payment every 30 seconds, would need its own study. The Threshold explorer and `velocity_study.py` make that a quick experiment.
+- The attack model (8-15 payments within one second) is an assumption. Slower card testing has its own rule and study: `slow_velocity_rule.md`. The Threshold explorer and `velocity_study.py` make that a quick experiment.
 - All figures come from the local mirror of the Stream Analytics query, not from Azure. Once the job runs on Azure, compare the share of VELOCITY alerts in `fraud_alerts` against the expected 0.1-0.2% of transactions.
 - To re-run the evidence: `python -m ui.etl.velocity_study` (under a minute). To explore interactively: Control Centre > Transform > Threshold explorer.
 

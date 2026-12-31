@@ -31,6 +31,8 @@ FILES = {
     "rubric_review": ("docs/rubric_review.md", "Rubric review", "markdown"),
     "velocity_decision": ("docs/decisions/velocity_rule.md", "Decision: velocity rule", "markdown"),
     "velocity_results": ("docs/decisions/velocity_study_results.md", "Velocity study results", "markdown"),
+    "slow_velocity_decision": ("docs/decisions/slow_velocity_rule.md", "Decision: slow velocity rule", "markdown"),
+    "slow_velocity_results": ("docs/decisions/slow_velocity_results.md", "Slow card testing study results", "markdown"),
     "amount_results": ("docs/decisions/amount_rule_results.md", "Amount rule study results", "markdown"),
 }
 

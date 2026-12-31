@@ -54,6 +54,7 @@ def run(cards, seed, folder):
     db = Database(Path(folder) / f"amount-{cards}-{seed}.db")
     try:
         s = PipelineSession(db)
+        s.update("config", {"slow_attack_prob": 0})
         s.reset(seed)
         s.clock = START   # fixed start: window boundaries line up the same way every run
         s.advance(1200)

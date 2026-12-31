@@ -2,7 +2,7 @@
 # For every valid event, counts the card's transactions in the sliding window
 # ending at that event - exactly what HAVING COUNT(*) > threshold tests - and
 # sweeps thresholds to show how often normal traffic alerts versus how many
-# card-testing attacks are caught.
+# fast card-testing attacks are caught.
 
 from collections import deque
 from datetime import timedelta
@@ -13,10 +13,16 @@ WINDOWS = [60, 120, 300]
 TARGET_NORMAL_RATE = 0.01      # at most 1% of normal transactions may raise an alert
 
 
+# Pure function: "fast" (all payments within a second) or "slow" (spread over minutes); None for a normal payment.
+def attack_kind(ev):
+    return ev.get("_attack_kind", "fast") if ev.get("_attack") else None
+
+
 # Pure function: (count in window, label) for every valid event. The label is the
-# attack id, "near" for a normal payment whose window still contains an attack
+# attack id, "near" for another payment whose window still contains an attack
 # (alerting on a card under attack is not a false alarm), or None for normal.
-def window_counts(valid, window_s):
+# With `kind`, only attacks of that kind keep their id; the others count as "near".
+def window_counts(valid, window_s, kind=None):
     size, out = timedelta(seconds=window_s), []
     for evs in by_card(valid).values():
         window = deque()
@@ -24,7 +30,8 @@ def window_counts(valid, window_s):
             window.append(ev)
             while ev["_ts"] - window[0]["_ts"] >= size:
                 window.popleft()
-            label = ev.get("_attack") or ("near" if any(w.get("_attack") for w in window) else None)
+            mine = ev.get("_attack") if kind in (None, attack_kind(ev)) else None
+            label = mine or ("near" if any(w.get("_attack") for w in window) else None)
             out.append((len(window), label))
     return out
 
@@ -54,7 +61,7 @@ def recommend(rows):
 def sweep(valid):
     result = []
     for window_s in WINDOWS:
-        counts = window_counts(valid, window_s)
+        counts = window_counts(valid, window_s, "fast")
         top = max((c for c, _ in counts), default=1)
         rows = [score(counts, t) for t in range(1, top + 1)]
         normal = sorted(c for c, a in counts if a is None)

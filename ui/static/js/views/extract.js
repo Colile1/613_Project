@@ -4,7 +4,7 @@ import { get, post } from '../api.js';
 import { markdown } from '../markdown.js';
 import { pref, setPref } from '../prefs.js';
 
-const DEFAULTS = { rate: 10, duplicate_prob: 0.02, out_of_order_prob: 0.05, late_prob: 0.01, malformed_prob: 0.01, fraud_prob: 0.005, attack_prob: 0.01, burst_multiplier: 5, burst_duration: 30, burst_interval: 300 };
+const DEFAULTS = { rate: 10, duplicate_prob: 0.02, out_of_order_prob: 0.05, late_prob: 0.01, malformed_prob: 0.01, fraud_prob: 0.005, attack_prob: 0.01, slow_attack_prob: 0.003, burst_multiplier: 5, burst_duration: 30, burst_interval: 300 };
 const SLIDERS = [
   ['rate', 'Baseline rate (events/s)', 1, 50, 1, (v) => v],
   ['duplicate_prob', 'Duplicates', 0, 0.2, 0.005, pct],
@@ -13,6 +13,7 @@ const SLIDERS = [
   ['malformed_prob', 'Malformed events (producer --malformed)', 0, 0.1, 0.005, pct],
   ['fraud_prob', 'Fraud spikes x8-x25 (local demo)', 0, 0.05, 0.001, pct],
   ['attack_prob', 'Card-testing attacks per second (local demo)', 0, 0.05, 0.001, pct],
+  ['slow_attack_prob', 'Slow card-testing attacks per second (local demo)', 0, 0.02, 0.001, pct],
   ['burst_multiplier', 'Burst multiplier', 1, 10, 1, (v) => v + 'x'],
   ['burst_duration', 'Burst length (s)', 5, 120, 5, (v) => v + ' s'],
   ['burst_interval', 'Burst every (s)', 60, 900, 30, (v) => v + ' s'],

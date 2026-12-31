@@ -23,12 +23,21 @@ COLLECTIONS = [
     ("category_trends", "aggregates", "Category trends (hopping 5 min)", 3),
     ("enriched", "aggregates", "Enriched transactions", 6),
     ("velocity", "fraud_alerts", "Velocity alerts", 4),
+    ("slow_velocity", "fraud_alerts", "Slow velocity alerts", 7),
     ("high_amount", "fraud_alerts", "High-amount alerts", 5),
     ("dead_letter", "dead_letter", "Dead-letter events", 1),
 ]
 
 
-# Pure function: runs ASA steps 0-6 and returns every output collection.
+ALERTS = [key for key, container, _, _ in COLLECTIONS if container == "fraud_alerts"]
+
+
+# Pure function: every fraud alert, from all rules.
+def all_alerts(collections):
+    return [doc for key in ALERTS for doc in collections[key]]
+
+
+# Pure function: runs ASA steps 0-7 and returns every output collection.
 def run_pipeline(events, policy, metadata):
     transform.apply_time_policy(events, policy)
     wm = transform.watermark(events, policy)
@@ -44,6 +53,8 @@ def run_pipeline(events, policy, metadata):
             "card_windows": transform.tumbling_per_card(valid, wm),
             "category_trends": transform.hopping_per_category(valid, wm),
             "velocity": alerts.velocity_alerts(groups, policy["velocity_threshold"], wm, policy["velocity_window_s"]),
+            "slow_velocity": alerts.velocity_alerts(groups, policy["slow_velocity_threshold"], wm, policy["slow_velocity_window_s"],
+                                                    "SLOW_VELOCITY", "Many transactions spread over a longer time"),
             "high_amount": alerts.category_amount_alerts(valid, policy["amount_multiplier"], wm),
             "enriched": enrich.enrich(valid, metadata, wm),
         },

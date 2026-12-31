@@ -1,4 +1,4 @@
-// threshold.js : Threshold explorer for the velocity rule (query 4).
+// threshold.js : Threshold explorer for the 5-minute velocity rule (query 4).
 // Sweeps thresholds per sliding-window length and plots normal-traffic alert rate
 // against card-testing attack detection, then recommends the smallest threshold
 // that keeps noise under 1%.

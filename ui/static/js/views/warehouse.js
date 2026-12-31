@@ -9,13 +9,14 @@ import { renderModel } from './model.js';
 const COLS = {
   card_windows: [['card_id', 'Card'], ['window_start', 'Start', time], ['window_end', 'End', time], ['tx_count', 'Tx', null, 1], ['total_amount_zar', 'Total', zar, 1], ['avg_amount_zar', 'Average', zar, 1], ['max_amount_zar', 'Max', zar, 1], ['distinct_merchants', 'Merchants', null, 1]],
   category_trends: [['merchant_category', 'Category'], ['window_end', 'Window end', time], ['tx_count', 'Tx', num, 1], ['total_amount_zar', 'Total', zar, 1], ['avg_amount_zar', 'Average', zar, 1]],
-  enriched: [['card_id', 'Card'], ['customer_name', 'Customer'], ['customer_tier', 'Tier'], ['merchant_category', 'Category'], ['amount', 'Amount', zar, 1], ['credit_limit_zar', 'Limit', zar, 1], ['credit_flag', 'Credit flag', (v) => chip(v, v === 'NEAR_LIMIT' ? 'bad' : '')], ['event_time', 'Event time', time], ['is_duplicate', 'Dup', (v) => (v ? 'yes' : '')]],
+  enriched: [['card_id', 'Card'], ['customer_name', 'Customer'], ['customer_tier', 'Tier'], ['merchant_category', 'Category'], ['amount', 'Amount', zar, 1], ['credit_limit_zar', 'Limit', zar, 1], ['credit_flag', 'Credit flag', (v) => chip(v, v === 'NEAR_LIMIT' ? 'bad' : '')], ['event_time', 'Event time', time]],
   velocity: [['card_id', 'Card'], ['detected_at', 'Detected', time], ['velocity_count', 'Tx in 5 min', null, 1], ['total_amount_zar', 'Total', zar, 1], ['alert_description', 'Description']],
+  slow_velocity: [['card_id', 'Card'], ['detected_at', 'Detected', time], ['velocity_count', 'Tx in 10 min', null, 1], ['total_amount_zar', 'Total', zar, 1], ['alert_description', 'Description']],
   high_amount: [['card_id', 'Card'], ['detected_at', 'Detected', time], ['amount', 'Amount', zar, 1], ['rolling_avg', 'Rolling avg', zar, 1], ['amount_ratio', 'Ratio', (v) => v + 'x', 1], ['merchant_category', 'Category'], ['merchant_id', 'Merchant']],
   dead_letter: [['ingestion_date', 'Date (partition)'], ['ingestion_time', 'Time', time], ['dead_letter_detail', 'Reason', (v) => chip(v, 'bad', 'report')], ['card_id', 'Card'], ['amount', 'Amount', (v) => (v === null ? '-' : zar(v)), 1], ['transaction_id', 'Transaction']],
 };
 const CONTAINER_ICON = { aggregates: 'stacked_bar_chart', fraud_alerts: 'crisis_alert', dead_letter: 'report' };
-const SQL_TABLE = { card_windows: 'card_windows', category_trends: 'category_trends', enriched: 'transactions', velocity: 'velocity_alerts', high_amount: 'high_amount_alerts', dead_letter: 'dead_letter' };
+const SQL_TABLE = { card_windows: 'card_windows', category_trends: 'category_trends', enriched: 'transactions', velocity: 'velocity_alerts', slow_velocity: 'slow_velocity_alerts', high_amount: 'high_amount_alerts', dead_letter: 'dead_letter' };
 let refs = {}, st = { collection: 'card_windows', q: '', offset: 0, source: 'local', sort: null, dir: 'desc', field: '', value: '', mode: 'documents' }, last = null, goTo = null;
 
 function containers(d) {
@@ -86,7 +87,7 @@ async function render() {
 }
 
 async function renderAzure() {
-  const map = { card_windows: 'aggregates', category_trends: 'aggregates', enriched: 'aggregates', velocity: 'fraud_alerts', high_amount: 'fraud_alerts', dead_letter: 'dead_letter' };
+  const map = { card_windows: 'aggregates', category_trends: 'aggregates', enriched: 'aggregates', velocity: 'fraud_alerts', slow_velocity: 'fraud_alerts', high_amount: 'fraud_alerts', dead_letter: 'dead_letter' };
   const container = map[st.collection];
   clear(refs.tabs, tabs(['aggregates', 'fraud_alerts', 'dead_letter'].map((k) => ({ key: k, label: k })), container,
     (k) => { st.collection = Object.keys(map).find((x) => map[x] === k); renderAzure(); }));

@@ -62,7 +62,7 @@ def open_page(browser, url, width=1366, height=850, **options):
     page.problems = []
     page.on("console", lambda m: page.problems.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: page.problems.append(str(e)))
-    page.goto(url)
+    page.goto(url, timeout=START_MS)
     page.wait_for_selector(".page-head", timeout=START_MS)
     return page
 
@@ -82,7 +82,7 @@ def shot(page, name):
 
 def run_attack(page, name):
     page.get_by_role("button", name=re.compile(name)).click()
-    expect(page.locator(".rule")).to_have_count(2, timeout=40000)
+    expect(page.locator(".rule")).to_have_count(3, timeout=40000)
     return page.locator(".callout").first.inner_text()
 
 
@@ -93,7 +93,10 @@ def test_visitor_tries_to_beat_the_rules_then_comes_back(browser, url):
     shot(page, "fraud-lab")
     events = page.locator("#sim-controls .chip").nth(1).inner_text()
     page.get_by_role("button", name=re.compile("Stay under the radar")).click()
-    expect(page.locator(".callout").first).to_contain_text("spreading the payments out", timeout=40000)
+    expect(page.locator(".callout").first).to_contain_text("Caught at payment 7 of 7", timeout=40000)
+    page.get_by_label("Number of payments").fill("6")
+    page.get_by_role("button", name="Send payments").click()
+    expect(page.locator(".callout").first).to_contain_text("got past both velocity rules", timeout=40000)
     page.get_by_role("button", name="Play").click()
     expect(page.get_by_role("button", name="Pause")).to_be_visible(timeout=20000)
     page.get_by_role("button", name="Pause").click()
@@ -112,6 +115,8 @@ def test_every_page_opens_without_errors(browser, url):
         text = page.locator("main").inner_text()
         assert not re.search(r"\bundefined\b|\bNaN\b|\[object|works only in the downloaded app", text), f"{name}: {text[:300]}"
         shot(page, "page-" + name.replace("/", "-"))
+        if name == "analytics/quality":
+            assert "Slow card testing" in text and "none yet" not in text
     assert page.locator("#rail a").count() == 11      # Azure and Tools are local only
     assert page.problems == []
 

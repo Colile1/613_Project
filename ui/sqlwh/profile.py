@@ -9,6 +9,7 @@ RELATIONSHIPS = [
     ("transactions.card_id", "cards.card_id", "query 6 joins the reference data"),
     ("card_windows.card_id", "cards.card_id", "query 2 groups by card"),
     ("velocity_alerts.card_id", "cards.card_id", "query 4 alerts per card"),
+    ("slow_velocity_alerts.card_id", "cards.card_id", "query 7 alerts per card"),
     ("high_amount_alerts.transaction_id", "transactions.transaction_id", "query 5 flags one payment"),
     ("high_amount_alerts.merchant_category", "transactions.merchant_category", "query 5 compares with the category's 10-minute average (step 0)"),
     ("dead_letter.transaction_id", "events.transaction_id", "query 1 routes invalid events (id may be missing)"),

@@ -14,6 +14,8 @@ DEFAULT_POLICY = {
     "out_of_order_tolerance_s": 30,
     "velocity_threshold": 5,      # query step 4: HAVING COUNT(*) > 5
     "velocity_window_s": 300,     # query step 4: SlidingWindow(minute, 5)
+    "slow_velocity_threshold": 6,      # query step 7: HAVING COUNT(*) > 6
+    "slow_velocity_window_s": 600,     # query step 7: SlidingWindow(minute, 10)
     "amount_multiplier": 3.0,     # query step 5: amount > 3 x rolling avg
 }
 

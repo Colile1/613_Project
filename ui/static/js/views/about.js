@@ -5,7 +5,7 @@ import { hosted } from '../api.js';
 const STACK = [
   ['Data source', 'Python simulator (simulator/producer.py, schema.py)', 'Poisson arrivals, bursts, 2% duplicates, 5% out-of-order, 1% late, log-normal ZAR amounts'],
   ['Ingestion', 'Azure Event Hubs (Standard)', 'Hub "transactions", 4 partitions, key card_id, consumer group stream-analytics'],
-  ['Processing', 'Azure Stream Analytics', '6 query steps: dead-letter, tumbling, hopping, sliding velocity, amount anomaly, reference join'],
+  ['Processing', 'Azure Stream Analytics', '7 query steps: dead-letter, tumbling, hopping, two sliding velocity rules, amount anomaly, reference join'],
   ['Reference data', 'Azure Blob Storage', 'card_metadata.json - 5 000 cards with tier and credit limit'],
   ['Storage', 'Azure Cosmos DB (NoSQL)', 'fraud_pipeline: aggregates, fraud_alerts, dead_letter'],
   ['Visualisation', 'Power BI', 'Live operations, Fraud trends + drill-through, Pipeline health'],
@@ -16,12 +16,13 @@ const STACK = [
 const NOTES = [
   ['Late-arrival tolerance', 'asa/query.sql said 2 minutes; architecture.md and the starter guide said 5.', 'Resolved: 2 minutes everywhere (the latest query edit), also the default here.'],
   ['Latency measure', 'Query 6 wrote System.Timestamp() into ingestion_time, so the Power BI latency measure read close to zero.', 'Resolved: query 6 keeps e.ingestion_time and adds EventEnqueuedUtcTime / EventProcessedUtcTime for an ASA delay measure.'],
-  ['Missing category', 'Events with a null merchant_category went to dead_letter and also reached aggregates.', 'Resolved: queries 2-6 read the Payments step, which requires merchant_category IS NOT NULL.'],
+  ['Missing category', 'Events with a null merchant_category went to dead_letter and also reached aggregates.', 'Resolved: queries 2-7 read the Payments step, which requires merchant_category IS NOT NULL.'],
   ['--burst flag', 'A burst started on the first loop whether or not --burst was given.', 'Resolved: first burst after 5 minutes; --burst starts one immediately.'],
   ['Dead-letter path', 'producer.py never sent malformed events, so dead_letter stayed empty on Azure.', 'Resolved: producer.py sends 1% malformed events (--malformed P, 0 to disable).'],
   ['Velocity threshold', 'With 50 cards at 10 events/s a normal card made ~79 transactions per 5 minutes, so "> 5 in 5 min" fired on 98% of normal payments.', 'Decided: rule unchanged, card pool grown to 5 000 (0.14% noise, all simulated attacks caught). Record: docs/decisions/velocity_rule.md.'],
   ['Amount rule with 5 000 cards', 'Query 5 compared a payment with the same card’s 10-minute average; with 5 000 cards that history is usually empty, so only 14% of injected spikes were caught.', 'Decided: compare with the merchant category’s 10-minute average, pre-aggregated once a minute (97% caught, 0.07% false alerts, 1 joined row per payment instead of ~876). Record: velocity_rule.md section 6.'],
   ['Duplicates', 'Every query counted a re-sent payment twice, in spend and in the velocity rule.', 'Resolved: a shared Payments step drops a transaction_id already seen in the last 10 minutes, before the windows and rules.'],
+  ['Slow card testing', 'Payments a minute apart got past the 5-minute velocity rule, as the Fraud Lab showed.', 'Resolved: query 7 counts over 10 minutes. The two rules catch 98% of simulated slow attacks; false alerts rise from 0.12% to 0.55% of payments.'],
 ];
 
 export default {

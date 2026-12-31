@@ -59,7 +59,7 @@ export default {
           h('li', {}, B('SQL: '), 'highlighting, autocomplete (type an alias and a dot for that table\u2019s columns; Ctrl + Space), Format, Ctrl + Enter to run.'),
           h('li', {}, B('Back to the builder: '), 'any single SELECT opens in the builder. WITH, UNION and sub-queries in FROM can be ', B('saved as a view'), ' - the view then appears in the schema panel and the builder uses it like a table.'),
           h('li', {}, B('Library: '), 'eight example queries, your saved queries (they reopen in the mode you saved them in) and the last 20 queries you ran.')),
-        P('Queries are read-only and run on a copy of the current session\u2019s warehouse: tables events, cards, card_windows, category_trends, transactions, velocity_alerts, high_amount_alerts, dead_letter, views aggregates and fraud_alerts named after the Cosmos DB containers, and your saved views.')),
+        P('Queries are read-only and run on a copy of the current session\u2019s warehouse: tables events, cards, card_windows, category_trends, transactions, velocity_alerts, slow_velocity_alerts, high_amount_alerts, dead_letter, views aggregates and fraud_alerts named after the Cosmos DB containers, and your saved views.')),
       card('Tour of the pages', null, h('div', { class: 'grid g2' }, TOUR.map(([i, t, d]) =>
         h('div', { class: 'row', style: { alignItems: 'flex-start', flexWrap: 'nowrap' } }, h('div', { class: 'icon-tile' }, icon(i)),
           h('div', {}, h('h4', {}, t), h('p', { class: 'muted small' }, d)))))),

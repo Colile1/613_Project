@@ -1,6 +1,6 @@
 # asa_files.py : writes the Transform page settings into the deployable files
-# asa/query.sql (query 4 window and threshold, query 5 multiplier, header
-# comment) and infra/streamanalytics.bicep (event-ordering tolerances).
+# asa/query.sql (window and threshold of queries 4 and 7, query 5 multiplier,
+# header comment) and infra/streamanalytics.bicep (event-ordering tolerances).
 # preview() shows exactly which lines change; apply() writes them.
 
 import difflib
@@ -17,16 +17,23 @@ def window(seconds):
     return f"SlidingWindow(minute, {s // 60})" if s % 60 == 0 else f"SlidingWindow(second, {s})"
 
 
+# Pure function: one velocity query, from its heading to `end_heading` or the end of the file, with new limits.
+def with_limits(text, heading, end_heading, window_s, threshold):
+    start = text.find(heading)
+    end = text.find(end_heading) if end_heading else len(text)
+    if start < 0 or end < start:
+        return text
+    query = re.sub(r"SlidingWindow\((minute|second),\s*\d+\)", window(window_s), text[start:end])
+    query = re.sub(r"HAVING COUNT\(\*\) > \d+", f"HAVING COUNT(*) > {int(threshold)}", query)
+    return text[:start] + query + text[end:]
+
+
 # Pure function: query.sql with the policy applied.
 def new_query(text, p):
     out = re.sub(r"(--\s+Late arrival tolerance:\s+)\d+ minutes?", lambda m: m.group(1) + f"{p['late_tolerance_s'] // 60} minutes" if p["late_tolerance_s"] % 60 == 0 else m.group(1) + f"{p['late_tolerance_s']} seconds", text)
     out = re.sub(r"(--\s+Out-of-order tolerance:\s+)\d+ seconds?", lambda m: m.group(1) + f"{p['out_of_order_tolerance_s']} seconds", out)
-    # Query 4 only: between its heading and query 5's heading.
-    start, end = out.find("4. VELOCITY FRAUD ALERT"), out.find("5. AMOUNT ANOMALY ALERT")
-    if start > 0 and end > start:
-        q4 = re.sub(r"SlidingWindow\((minute|second),\s*\d+\)", window(p["velocity_window_s"]), out[start:end])
-        q4 = re.sub(r"HAVING COUNT\(\*\) > \d+", f"HAVING COUNT(*) > {int(p['velocity_threshold'])}", q4)
-        out = out[:start] + q4 + out[end:]
+    out = with_limits(out, "4. VELOCITY FRAUD ALERT", "5. AMOUNT ANOMALY ALERT", p["velocity_window_s"], p["velocity_threshold"])
+    out = with_limits(out, "7. SLOW VELOCITY FRAUD ALERT", None, p["slow_velocity_window_s"], p["slow_velocity_threshold"])
     m = f"{p['amount_multiplier']:g}"
     out = re.sub(r"curr\.amount > [\d.]+ \* a\.category_avg", f"curr.amount > {m} * a.category_avg", out)
     out = re.sub(r"exceeds [\d.]+x its category 10-min average", f"exceeds {m}x its category 10-min average", out)

@@ -8,7 +8,7 @@ The dashboard connects to Azure Cosmos DB and provides three pages covering live
 
 **Data sources:**
 - `fraud_pipeline` / `aggregates` — per-card 1-min window summaries and enriched transactions
-- `fraud_pipeline` / `fraud_alerts` — VELOCITY and HIGH_AMOUNT alert events
+- `fraud_pipeline` / `fraud_alerts` — VELOCITY, SLOW_VELOCITY and HIGH_AMOUNT alert events
 - `fraud_pipeline` / `dead_letter` — malformed events routed by the dead-letter filter
 
 ---
@@ -37,6 +37,10 @@ Alert Count =
 -- VELOCITY alerts only
 Velocity Alerts =
     CALCULATE(COUNTROWS(fraud_alerts), fraud_alerts[alert_type] = "VELOCITY")
+
+-- SLOW_VELOCITY alerts only
+Slow Velocity Alerts =
+    CALCULATE(COUNTROWS(fraud_alerts), fraud_alerts[alert_type] = "SLOW_VELOCITY")
 
 -- HIGH_AMOUNT alerts only
 High Amount Alerts =
@@ -150,8 +154,8 @@ Avg ASA Delay Seconds =
 **Line chart — Alerts over time**
 - X axis: `detected_at` (1-min granularity)
 - Y axis: COUNTROWS(`fraud_alerts`)
-- Legend: `alert_type` (two series: VELOCITY, HIGH_AMOUNT)
-- Colour: VELOCITY = orange, HIGH_AMOUNT = red
+- Legend: `alert_type` (three series: VELOCITY, SLOW_VELOCITY, HIGH_AMOUNT)
+- Colour: VELOCITY = orange, SLOW_VELOCITY = yellow, HIGH_AMOUNT = red
 - Title: "Fraud Alerts Over Time"
 
 **Clustered bar chart — Alerts by merchant category**

@@ -12,21 +12,22 @@ A real-time card-fraud detection pipeline that you can try to beat.
 
 A bank has to flag a stolen card within seconds. A nightly batch job finds the fraud after the money is gone. Working on a live stream brings its own problems: payments arrive late, out of order, twice, or with fields missing, and the answer still has to be right.
 
-This project streams simulated South African card payments through five stages, applies two fraud rules, and shows what each stage did.
+This project streams simulated South African card payments through five stages, applies three fraud rules, and shows what each stage did.
 
 | Rule | Fires when | Aimed at |
 |---|---|---|
 | Velocity | One card makes more than 5 payments in 5 minutes | Someone testing stolen card numbers |
+| Slow velocity | One card makes more than 6 payments in 10 minutes | The same, spread out to avoid the first rule |
 | High amount | A payment is more than 3 times its merchant category's 10-minute average | Someone emptying an account |
 
 ## Try this in two minutes
 
-1. **Fraud Lab**: choose "Test a stolen card" and see it caught at the sixth payment. Then choose "Stay under the radar" and see it get through.
+1. **Fraud Lab**: choose "Test a stolen card" and see it caught at the sixth payment. Then choose "Stay under the radar", which the slower rule catches at the seventh, and design an attack of your own that gets through.
 2. **Analytics, Detection quality**: see recall, precision and the rand value caught.
 3. **Transform, Threshold explorer**: move the velocity rule and watch false alerts trade against detection.
 4. **Query**: ask your own question with drag and drop, or SQL.
 
-![Detection quality: recall and precision of the two rules against labelled fraud](docs/images/detection-quality.png)
+![Detection quality: recall and precision of the three rules against labelled fraud](docs/images/detection-quality.png)
 
 The people these paths were designed for are described in [user journeys](docs/user-journeys.md).
 
@@ -48,19 +49,21 @@ The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, 
 
 **Run the backend in the visitor's browser.** Free servers sleep, and this backend can start processes on its host. Moving the engine into WebAssembly removed the server, its cost and its attack surface, with one codebase for both editions. The price is speed, so sessions are capped at 20 000 events. [Decision record](docs/decisions/browser_edition.md)
 
-**Fix the test data, not the rule.** The velocity rule first fired on 98% of normal payments. The rule was sound: the simulator spread its traffic over only 50 cards. With 5 000 cards the same rule fires on 0.14% of normal payments and caught every simulated attack. [Decision record](docs/decisions/velocity_rule.md)
+**Fix the test data, not the rule.** The velocity rule first fired on 98% of normal payments. The rule was sound: the simulator spread its traffic over only 50 cards. With 5 000 cards the same rule fires on 0.13% of normal payments and caught every simulated attack. [Decision record](docs/decisions/velocity_rule.md)
 
-**Compare with the category, not the card.** Most cards have no other payment in the last 10 minutes, so comparing a card with its own history caught 14% of amount spikes. Comparing with the merchant category caught 97%, with false alerts on 0.07% of normal payments. The cost is meaning: an alert now says "unusual for this kind of purchase", not "unusual for this customer".
+**Compare with the category, not the card.** Most cards have no other payment in the last 10 minutes, so comparing a card with its own history caught 12% of amount spikes. Comparing with the merchant category caught 99%, with false alerts on 0.07% of normal payments. The cost is meaning: an alert now says "unusual for this kind of purchase", not "unusual for this customer".
 
-**Calculate that average once a minute.** Joining each payment to one ready-made row replaced a join to about 876 rows, with the same detection rate.
+**Calculate that average once a minute.** Joining each payment to one ready-made row replaced a join to about 860 rows, with the same detection rate.
 
-**Leave the known gap visible.** Payments spaced a minute apart get past the velocity rule. The Fraud Lab shows this instead of hiding it, and closing it is next on the list.
+**Pay for the slow attacks, and say what they cost.** The Fraud Lab showed that payments a minute apart got past the first rule, which caught 69% of slow attacks. A second window of 10 minutes brings that to 98%, and raises false alerts from 0.12% to 0.55% of normal payments. A rule that counts only small payments scored better and was rejected, because the simulator makes almost no small normal payments, so the test could not show its real cost. [Decision record](docs/decisions/slow_velocity_rule.md)
+
+**Remove re-sent payments once, up front.** Clients re-send a payment when a reply is lost. One shared step drops the copy, so no window, total or rule counts it twice.
 
 All of these figures come from simulated fraud with known labels, over three random seeds. They describe the rules, not performance on real card data.
 
 ## What I would build next
 
-A second, longer velocity window; one recorded Azure run with real latency and cost; and a comparison with a simple model. The full ranked list is in [improvements](docs/improvements.md).
+A comparison with a simple model, one recorded Azure run with real latency and cost, and a test on public card data. The full ranked list is in [improvements](docs/improvements.md).
 
 ## Run it yourself
 

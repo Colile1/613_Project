@@ -32,6 +32,7 @@ DEFAULT_CONFIG = {
     "malformed_prob": 0.01,  # producer.MALFORMED_PROB
     "fraud_prob": 0.005,     # local demo only: amount x8-x25
     "attack_prob": 0.01,     # local demo only: card-testing attack starts in a given second
+    "slow_attack_prob": 0.003,  # local demo only: the same, with the payments spread over minutes
     "amount_mu": 6.19,
     "amount_sigma": 0.38,
     "amount_max": 50000.0,
@@ -116,8 +117,9 @@ def resend(original, now, seq):
 
 
 # Pure function: generates every event arriving in simulated second [start, start+1s).
-# `recent` holds the last events that can be sent again; it is updated in place.
-def generate_second(cfg, rng, start, elapsed, seq, recent, burst_now=False):
+# `recent` holds the last events that can be sent again and `slow` the slow attacks
+# still under way; both are updated in place.
+def generate_second(cfg, rng, start, elapsed, seq, recent, slow, burst_now=False):
     first_seq = seq
     burst = is_burst(cfg, elapsed, burst_now)
     rate = cfg["rate"] * (cfg["burst_multiplier"] if burst else 1)
@@ -133,12 +135,39 @@ def generate_second(cfg, rng, start, elapsed, seq, recent, burst_now=False):
             del recent[:-RECENT_EVENTS]
         events.append(ev)
         offset += rng.expovariate(rate)
+    ordinary = len(events)
     if rng.random() < cfg["attack_prob"]:
         seq = card_testing_attack(cfg, rng, start, seq, events)
+    seq = slow_attacks(cfg, rng, start, elapsed, seq, events, slow)
+    if len(events) > ordinary:
         events.sort(key=lambda e: e["ingestion_time"])
         for i, ev in enumerate(events):          # sequence order must stay arrival order
             ev["sequence_number"] = first_seq + i + 1
     return events, seq
+
+
+# Pure function: one small online payment of a card-testing attack.
+def attack_payment(cfg, rng, start, seq, card, attack_id):
+    ev = build_event(dict(cfg, late_prob=0, out_of_order_prob=0, malformed_prob=0, fraud_prob=0),
+                     rng, start + timedelta(seconds=rng.random()), seq)
+    ev.update(card_id=card, merchant_category="online", amount=round(rng.uniform(5, 60), 2), _attack=attack_id, _burst=False)
+    return ev
+
+
+# Pure function: slow card testing - one card makes 6-12 small payments 30-120 s apart.
+# Starts an attack now and then, and adds the payments that are due this second.
+def slow_attacks(cfg, rng, start, elapsed, seq, events, slow):
+    if cfg["slow_attack_prob"] and rng.random() < cfg["slow_attack_prob"]:
+        slow.append({"id": seq + 1, "card": rng.choice(CARDS), "gap": rng.uniform(30, 120), "left": rng.randint(6, 12), "due": elapsed})
+    for attack in slow:
+        if attack["due"] <= elapsed:
+            seq += 1
+            attack["left"] -= 1
+            attack["due"] = elapsed + attack["gap"] * rng.uniform(0.9, 1.1)
+            ev = attack_payment(cfg, rng, start, seq, attack["card"], attack["id"])
+            events.append({**ev, "_attack_kind": "slow", "_attack_left": attack["left"]})
+    slow[:] = [attack for attack in slow if attack["left"]]
+    return seq
 
 
 # Pure function: one card fires 8-15 small transactions within a second (card testing).
@@ -146,9 +175,5 @@ def card_testing_attack(cfg, rng, start, seq, events):
     card, attack_id = rng.choice(CARDS), seq + 1
     for _ in range(rng.randint(8, 15)):
         seq += 1
-        ev = build_event(dict(cfg, late_prob=0, out_of_order_prob=0, malformed_prob=0, fraud_prob=0),
-                         rng, start + timedelta(seconds=rng.random()), seq)
-        ev.update(card_id=card, merchant_category="online", amount=round(rng.uniform(5, 60), 2),
-                  _attack=attack_id, _burst=False)
-        events.append(ev)
+        events.append(attack_payment(cfg, rng, start, seq, card, attack_id))
     return seq

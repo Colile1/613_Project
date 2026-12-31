@@ -15,7 +15,7 @@ function slicers() {
   return h('div', { class: 'toolbar' }, icon('filter_alt'),
     sel('tier', 'Tier', ['Standard', 'Gold', 'Platinum']),
     sel('category', 'Category', CATEGORIES),
-    page === 'fraud' ? sel('alert_type', 'Alert type', ['VELOCITY', 'HIGH_AMOUNT']) : null);
+    page === 'fraud' ? sel('alert_type', 'Alert type', ['VELOCITY', 'SLOW_VELOCITY', 'HIGH_AMOUNT']) : null);
 }
 
 function live(d) {
@@ -23,7 +23,7 @@ function live(d) {
   return h('div', { class: 'grid' },
     h('div', { class: 'grid g5' },
       stat('Current tx/min', num(k.tx_per_min), k.tx_per_min > 300 ? 'burst traffic' : 'latest closed minute', 'speed'),
-      stat('Fraud alerts (last 5 min)', num(k.alerts_5min), 'velocity + high amount', 'crisis_alert'),
+      stat('Fraud alerts (last 5 min)', num(k.alerts_5min), 'all three rules', 'crisis_alert'),
       stat('Avg arrival lag', k.avg_lag_s + ' s', k.avg_lag_s < 5 ? 'healthy' : 'out-of-order and late events', 'timer'),
       stat('Transactions processed', num(k.tx_processed), 'in closed windows', 'receipt_long'),
       stat('Total spend', zar(k.total_spend), 'enriched transactions', 'payments')),
@@ -35,7 +35,7 @@ function live(d) {
 }
 
 function fraud(d) {
-  const series = Object.entries(d.series).map(([name, pts]) => ({ name, color: name === 'VELOCITY' ? '--s1' : '--s2', points: pts }));
+  const series = Object.entries(d.series).map(([name, pts]) => ({ name, color: { VELOCITY: '--s1', SLOW_VELOCITY: '--s3', HIGH_AMOUNT: '--s2' }[name], points: pts }));
   return h('div', { class: 'grid' },
     h('div', { class: 'grid g2' },
       card('Fraud alerts over time', num(d.total_alerts) + ' alerts in view', lineChart({ series })),

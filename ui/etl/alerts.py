@@ -1,5 +1,6 @@
 # alerts.py : TRANSFORM stage, part 2 (fraud detection)
 # Query step 4: sliding 5-min velocity alert (> threshold tx per card).
+# Query step 7: the same count over 10 minutes, for card testing that is spread out.
 # Query step 5: amount anomaly (amount > multiplier x its merchant category's
 # 10-min average over all cards, pre-aggregated once a minute).
 # amount_alerts() keeps the rolling self-join form for the comparison study.
@@ -22,7 +23,7 @@ def by_card(valid, field="card_id"):
 
 
 # Pure function: sliding-window velocity alerts, evaluated as each event enters.
-def velocity_alerts(groups, threshold, wm, window_s=300):
+def velocity_alerts(groups, threshold, wm, window_s=300, kind="VELOCITY", description="High transaction frequency detected"):
     size, docs = timedelta(seconds=window_s), []
     for card, evs in groups.items():
         window, total = deque(), 0.0
@@ -33,10 +34,10 @@ def velocity_alerts(groups, threshold, wm, window_s=300):
                 total -= window.popleft()["amount"]
             if len(window) > threshold and (wm is None or ev["_ts"] <= wm):
                 docs.append({
-                    "id": f"{card}_VELOCITY_{iso_s(ev['_ts'])}_{ev['sequence_number']}",
+                    "id": f"{card}_{kind}_{iso_s(ev['_ts'])}_{ev['sequence_number']}",
                     "card_id": card, "velocity_count": len(window),
                     "total_amount_zar": round(total, 2), "detected_at": iso_s(ev["_ts"]),
-                    "alert_type": "VELOCITY", "alert_description": "High transaction frequency detected",
+                    "alert_type": kind, "alert_description": description,
                 })
     return docs
 

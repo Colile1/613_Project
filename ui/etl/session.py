@@ -36,7 +36,7 @@ class PipelineSession(SessionStoreMixin, ResultCacheMixin):
         if not keep_settings:
             self.config = dict(generator.DEFAULT_CONFIG)
             self.policy = dict(transform.DEFAULT_POLICY)
-        self.events, self.recent, self.seq, self.elapsed = [], [], 0, 0
+        self.events, self.recent, self.slow, self.seq, self.elapsed = [], [], [], 0, 0
         self.rng = random.Random()
         self.clock = datetime.now(timezone.utc).replace(microsecond=0)
         self.burst_until, self.version, self.cache = -1, getattr(self, "version", 0) + 1, None
@@ -65,7 +65,7 @@ class PipelineSession(SessionStoreMixin, ResultCacheMixin):
                 first_seq = self.seq
                 evs, self.seq = generator.generate_second(
                     self.config, self.rng, self.clock, self.elapsed, self.seq,
-                    self.recent, self.elapsed < self.burst_until)
+                    self.recent, self.slow, self.elapsed < self.burst_until)
                 if planned:
                     lab.keep_card_free(evs, planned, generator.CARDS)
                 if planned and second in planned:

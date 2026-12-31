@@ -7,16 +7,16 @@ import { setPref } from '../prefs.js';
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, text) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); if (text !== undefined) el.textContent = text; return el; };
 const SUB = { transactions: 'Query 6 \u00b7 enriched payments', card_windows: 'Query 2 \u00b7 1-min tumbling per card', category_trends: 'Query 3 \u00b7 5-min hopping per category',
-  velocity_alerts: 'Query 4 \u00b7 sliding 5 min per card', high_amount_alerts: 'Query 5 \u00b7 3x category average', dead_letter: 'Query 1 \u00b7 invalid events' };
-const MIDDLE = ['transactions', 'card_windows', 'category_trends', 'velocity_alerts', 'high_amount_alerts', 'dead_letter'];
-const RIGHT = [['aggregates', [0, 2]], ['fraud_alerts', [3, 4]], ['dead_letter', [5, 5]]];
+  velocity_alerts: 'Query 4 \u00b7 sliding 5 min per card', slow_velocity_alerts: 'Query 7 \u00b7 sliding 10 min per card', high_amount_alerts: 'Query 5 \u00b7 3x category average', dead_letter: 'Query 1 \u00b7 invalid events' };
+const MIDDLE = ['transactions', 'card_windows', 'category_trends', 'velocity_alerts', 'slow_velocity_alerts', 'high_amount_alerts', 'dead_letter'];
+const RIGHT = [['aggregates', [0, 2]], ['fraud_alerts', [3, 5]], ['dead_letter', [6, 6]]];
 
 // Lineage: sources -> Stream Analytics outputs -> Cosmos containers. No crossing edges by layout.
 function diagram(schema, onPick) {
   const rows = Object.fromEntries(schema.tables.map((t) => [t.name, t.rows]));
   const W = 960, rowH = 66, top = 40, nodeH = 50, X = [10, 350, 690], NW = [250, 270, 260];
   const H = top + MIDDLE.length * rowH + 10;
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'model-svg', role: 'img', 'aria-label': 'Data lineage from Event Hubs and card reference data through the six Stream Analytics queries into the three Cosmos DB containers' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'model-svg', role: 'img', 'aria-label': 'Data lineage from Event Hubs and card reference data through the seven Stream Analytics queries into the three Cosmos DB containers' });
   [['SOURCES', X[0]], ['STREAM ANALYTICS OUTPUTS (tables)', X[1]], ['COSMOS DB CONTAINERS', X[2]]].forEach(([t, x]) => svg.append(s('text', { x, y: 18, class: 'lane' }, t)));
   const yMid = (i) => top + i * rowH + nodeH / 2;
   const edge = (x1, y1, x2, y2, cls = '') => svg.append(s('path', { d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, class: 'edge ' + cls }));

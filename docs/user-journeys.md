@@ -14,7 +14,7 @@ A feature is in the public demo only if it serves a step below.
 |---|---|---|---|---|
 | 1 | Open the link | A question, one sentence of context and three progress steps | The runtime takes several seconds to load | The start-up screen says what is happening; there is no login |
 | 2 | Pick "Test a stolen card" | "Caught at payment 6 of 10" | They do not know why it was caught | Both rules show the numbers they compared |
-| 3 | Pick "Stay under the radar" | "No alert", and the reason | It looks like a bug | The text names the gap and the trade-off in closing it |
+| 3 | Pick "Stay under the radar", then lower it to 6 payments | Caught at payment 7 by the slow velocity rule, then "No alert" with 6 | "No alert" looks like a bug | The text names both limits and the trade-off in tightening them |
 | 4 | Design their own attack | The same explanation for their numbers | Extreme values | Every input is limited in the engine, not only in the form |
 
 **Success signal:** the visitor sees a verdict with its reason in the Fraud Lab.

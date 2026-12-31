@@ -12,7 +12,7 @@ from ui.integrations.project_files import ROOT
 OUT_DIR = ROOT / "powerbi" / "local_data"
 TABLES = {
     "aggregates": [("card_windows", "card_window"), ("category_trends", "category_trend"), ("enriched", "transaction")],
-    "fraud_alerts": [("velocity", None), ("high_amount", None)],
+    "fraud_alerts": [("velocity", None), ("slow_velocity", None), ("high_amount", None)],
     "dead_letter": [("dead_letter", None)],
 }
 NUMBERS = ["tx_count", "total_amount_zar", "avg_amount_zar", "max_amount_zar", "min_amount_zar", "distinct_merchants",

@@ -38,7 +38,7 @@ def run(cards, rate, seconds, window_s, rule, seed, folder):
     db = Database(Path(folder) / f"study-{cards}-{rate}-{window_s}-{seed}.db")
     try:
         s = PipelineSession(db)
-        s.update("config", {"rate": rate})
+        s.update("config", {"rate": rate, "slow_attack_prob": 0})
         s.reset(seed)
         s.clock = START   # fixed start: window boundaries line up the same way every run
         s.advance(seconds)

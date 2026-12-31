@@ -1,12 +1,12 @@
-// transform.js : Step 3 - Azure Stream Analytics. Time policy, the six query steps, live counts.
+// transform.js : Step 3 - Azure Stream Analytics. Time policy, the seven query steps, live counts.
 import { h, icon, clear, num, time, stat, card, pageHead, tabs, code, callout, snackbar, chip, dialog } from '../ui.js';
 import { get, post, hosted } from '../api.js';
 import { pref, setPref } from '../prefs.js';
 import { renderExplorer } from './threshold.js';
 
-const STEP_KEYS = { 0: null, 1: 'dead_letter', 2: 'card_windows', 3: 'category_trends', 4: 'velocity', 5: 'high_amount', 6: 'enriched' };
-const STEP_OUT = { 0: 'queries 2-6', 1: 'dead_letter', 2: 'aggregates', 3: 'aggregates', 4: 'fraud_alerts', 5: 'fraud_alerts', 6: 'aggregates' };
-const WINDOWS = { 0: 'filter + LAG 10 min', 1: 'filter', 2: 'tumbling 1 min', 3: 'hopping 5 min / 1 min', 4: 'sliding 5 min', 5: 'join to CategoryAvg (1 row)', 6: 'reference join' };
+const STEP_KEYS = { 0: null, 1: 'dead_letter', 2: 'card_windows', 3: 'category_trends', 4: 'velocity', 5: 'high_amount', 6: 'enriched', 7: 'slow_velocity' };
+const STEP_OUT = { 0: 'queries 2-7', 1: 'dead_letter', 2: 'aggregates', 3: 'aggregates', 4: 'fraud_alerts', 5: 'fraud_alerts', 6: 'aggregates', 7: 'fraud_alerts' };
+const WINDOWS = { 0: 'filter + LAG 10 min', 1: 'filter', 2: 'tumbling 1 min', 3: 'hopping 5 min / 1 min', 4: 'sliding 5 min', 5: 'join to CategoryAvg (1 row)', 6: 'reference join', 7: 'sliding 10 min' };
 let refs = {}, tab = 'steps', sql = '';
 const opened = new Set();
 
@@ -24,12 +24,14 @@ function policy(p) {
     return h('div', { class: 'field' }, h('label', {}, label, out),
       h('input', { type: 'range', min, max, step, value: values[key], 'aria-label': label, oninput: (e) => { values[key] = +e.target.value; out.textContent = values[key] + unit; } }));
   };
-  return card('Job settings', 'Event-ordering policy (action: Adjust) and the alert thresholds used in queries 4 and 5',
+  return card('Job settings', 'Event-ordering policy (action: Adjust) and the alert thresholds used in queries 4, 5 and 7',
     h('div', { class: 'grid g4' },
       field('late_tolerance_s', 'Late-arrival tolerance', 0, 900, 30, ' s'),
       field('out_of_order_tolerance_s', 'Out-of-order tolerance', 0, 120, 5, ' s'),
       field('velocity_threshold', 'Velocity: alert when count >', 1, 150, 1, ''),
       field('velocity_window_s', 'Velocity window', 30, 600, 30, ' s'),
+      field('slow_velocity_threshold', 'Slow velocity: alert when count >', 1, 150, 1, ''),
+      field('slow_velocity_window_s', 'Slow velocity window', 60, 1800, 60, ' s'),
       field('amount_multiplier', 'High amount: x rolling avg', 1.5, 10, 0.5, 'x')),
     [hosted ? null : h('button', { class: 'btn tonal', onclick: writeFiles, title: 'Copy the applied settings into asa/query.sql and infra/streamanalytics.bicep' }, icon('edit_document'), 'Write to project files'),
      h('button', { class: 'btn', onclick: async () => { await post('/api/transform/policy', values); snackbar('Re-processing every event with the new settings'); refs.refresh(true); } }, icon('replay'), 'Apply and re-process')]);
@@ -78,7 +80,7 @@ function summary(d) {
   return h('div', { class: 'grid g5' },
     stat('Events in', num(d.stages.ingested), 'from EventHubInput', 'login'),
     stat('Dead-lettered', num(d.stages.dead_letter), 'query 1', 'report'),
-    stat('Payments', num(d.stages.valid), num(d.stages.duplicates_removed) + ' re-sent copies removed · feeds queries 2-6', 'verified'),
+    stat('Payments', num(d.stages.valid), num(d.stages.duplicates_removed) + ' re-sent copies removed · feeds queries 2-7', 'verified'),
     stat('Timestamps adjusted', num((adj.late_arrival || 0) + (adj.out_of_order || 0)), num(adj.late_arrival || 0) + ' late · ' + num(adj.out_of_order || 0) + ' out of order', 'history'),
     stat('Watermark', time(d.watermark), 'windows close at this point', 'water'));
 }

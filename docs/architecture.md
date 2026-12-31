@@ -172,9 +172,10 @@ A batch job running at midnight would see the same transactions, but the fraud h
 2. Event is sent to **Event Hubs** partitioned by `card_id`.
 3. **ASA** reads from the `stream-analytics` consumer group using `TIMESTAMP BY event_time`.
 4. Malformed events route to `dead_letter` immediately.
-5. A shared `Payments` step keeps the valid events and drops re-sent copies (same `transaction_id` within 10 minutes). Payments go to four processing paths simultaneously:
+5. A shared `Payments` step keeps the valid events and drops re-sent copies (same `transaction_id` within 10 minutes). Payments go to five processing paths simultaneously:
    - 1-min tumbling aggregates → `aggregates`
    - 5-min velocity window → `fraud_alerts` (if >5 tx)
+   - 10-min velocity window → `fraud_alerts` (if >6 tx, for slow card testing)
    - Join to the category's 10-min average → `fraud_alerts` (if amount > 3× avg)
    - Reference enrichment join → `aggregates` (with customer tier)
 6. **Cosmos DB** persists all outputs as JSON documents.

@@ -100,25 +100,36 @@ def closest_to_limit(valid, payments):
     return max(known, key=lambda p: p[0] / p[1][0]) if known else (pairs[0][0] if pairs else 0, None)
 
 
+# Pure function: sequence numbers of a card's payments that raised an alert of one velocity rule.
+def flagged(docs, card):
+    return {d["id"].rsplit("_", 1)[1] for d in docs if d["card_id"] == card}
+
+
+# Pure function: what one velocity rule saw - the busiest window against its limit.
+def velocity_view(good, rows, key, window_s, threshold):
+    return {"fired": any(r[key] for r in rows), "seen": busiest_window(good, window_s), "threshold": threshold, "window_s": window_s}
+
+
 # Pure function: what the pipeline did with one lab run, in numbers a person can check.
 def explain(events, result, policy, run_id):
     mine = [ev for ev in events if ev.get("_lab") == run_id]
     good = [ev for ev in mine if transform.is_valid(ev)]
     docs = result["collections"]
     card = mine[0]["card_id"]
-    velocity = {d["id"].rsplit("_", 1)[1] for d in docs["velocity"] if d["card_id"] == card}
+    velocity, slow = flagged(docs["velocity"], card), flagged(docs["slow_velocity"], card)
     amount_ids = {d["transaction_id"] for d in docs["high_amount"] if d["card_id"] == card}
     closest, base = closest_to_limit(transform.payments(events), good)
     rows = [{"n": i + 1, "event_time": ev["event_time"], "amount": ev["amount"], "category": ev["merchant_category"],
              "dead_letter": transform.dead_letter_detail(ev), "velocity": str(ev["sequence_number"]) in velocity,
+             "slow_velocity": str(ev["sequence_number"]) in slow,
              "high_amount": ev["transaction_id"] in amount_ids and ev["transaction_id"] is not None}
             for i, ev in enumerate(mine)]
-    first = next((r["n"] for r in rows if r["velocity"] or r["high_amount"]), None)
+    first = next((r["n"] for r in rows if r["velocity"] or r["slow_velocity"] or r["high_amount"]), None)
     return {
         "card_id": card, "payments": rows, "caught": first is not None, "caught_at": first,
         "dead_lettered": len(mine) - len(good),
-        "velocity": {"fired": any(r["velocity"] for r in rows), "seen": busiest_window(good, policy["velocity_window_s"]),
-                     "threshold": policy["velocity_threshold"], "window_s": policy["velocity_window_s"]},
+        "velocity": velocity_view(good, rows, "velocity", policy["velocity_window_s"], policy["velocity_threshold"]),
+        "slow_velocity": velocity_view(good, rows, "slow_velocity", policy["slow_velocity_window_s"], policy["slow_velocity_threshold"]),
         "high_amount": {"fired": any(r["high_amount"] for r in rows), "amount": closest,
                         "baseline": round(base[0], 2) if base else None, "baseline_count": base[1] if base else 0,
                         "limit": round(base[0] * policy["amount_multiplier"], 2) if base else None,

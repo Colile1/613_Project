@@ -24,7 +24,7 @@ def to_state(s):
     return {
         "config": s.config, "policy": s.policy, "clock": s.clock.isoformat(),
         "seq": s.seq, "elapsed": s.elapsed, "rng": encode_rng(s.rng.getstate()),
-        "recent_ids": [ev["transaction_id"] for ev in s.recent], "burst_until": s.burst_until,
+        "recent_ids": [ev["transaction_id"] for ev in s.recent], "slow_attacks": s.slow, "burst_until": s.burst_until,
         "speed": s.speed, "running": s.running,
     }
 
@@ -51,6 +51,7 @@ def apply_state(s, state, events=()):
         s.clock = datetime.fromisoformat(state["clock"])
         s.seq, s.elapsed = state["seq"], state["elapsed"]
         s.recent = find_recent(events, state.get("recent_ids", []))
+        s.slow = list(state.get("slow_attacks", []))
         s.burst_until = state.get("burst_until", -1)
         s.speed = state.get("speed", 10)
     if state.get("rng"):

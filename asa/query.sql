@@ -19,7 +19,7 @@
 -- ── 0. SHARED STEPS: Payments and CategoryAvg ────────────────────────────────
 -- Stream Analytics requires every WITH step before the first SELECT ... INTO.
 --
--- Payments: valid events with re-sends removed. Queries 2 to 6 all read it, so
+-- Payments: valid events with re-sends removed. Queries 2 to 7 all read it, so
 -- a payment that a client sends twice is counted once everywhere. LAG looks back
 -- 10 minutes for the same transaction_id; events with the same event_time are
 -- processed in arrival order, so the first copy is the one that stays.
@@ -109,7 +109,7 @@ FROM Payments
 GROUP BY card_id, TumblingWindow(minute, 1);
 
 
--- ── 3. HOPPING WINDOW: Per-category 5-minute throughput (10s hop) ─────────
+-- ── 3. HOPPING WINDOW: Per-category 5-minute throughput (1-min hop) ─────────
 -- Overlapping window; useful for smoothed trend lines in Power BI.
 
 SELECT
@@ -149,7 +149,7 @@ HAVING COUNT(*) > 5;
 -- (10-minute hopping window, 1-minute hop), and each payment joins only the
 -- window that ended in the minute before it (DATEDIFF 0-59 s = exactly one
 -- row). A rolling self-join compared each payment with ~880 others; this
--- compares it with one, so query 5 no longer competes with queries 1-6 for SUs.
+-- compares it with one, so query 5 no longer competes with the other queries for SUs.
 -- CategoryAvg is defined at the top of the file (step 0): ASA requires WITH first.
 
 SELECT
@@ -202,3 +202,21 @@ INTO CosmosAggregates
 FROM Payments e
 JOIN CardMetadata r
     ON e.card_id = r.card_id;
+
+
+-- ── 7. SLOW VELOCITY FRAUD ALERT: >6 transactions in 10 minutes per card ───
+-- Catches card testing that is spread out to stay under query 4, for example
+-- one payment a minute. The threshold comes from the study in
+-- docs/decisions/slow_velocity_rule.md: false alerts stay below 1% of payments.
+
+SELECT
+    card_id,
+    COUNT(*)                    AS velocity_count,
+    SUM(amount)                 AS total_amount_zar,
+    System.Timestamp()          AS detected_at,
+    'SLOW_VELOCITY'             AS alert_type,
+    'Many transactions spread over a longer time' AS alert_description
+INTO CosmosFraudAlerts
+FROM Payments
+GROUP BY card_id, SlidingWindow(minute, 10)
+HAVING COUNT(*) > 6;

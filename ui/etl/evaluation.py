@@ -5,7 +5,7 @@
 
 from ui.etl import transform
 from ui.etl.alerts import category_amount_alerts
-from ui.etl.threshold import window_counts
+from ui.etl.threshold import attack_kind, window_counts
 
 MULTIPLIERS = [1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 12, 15]
 
@@ -20,18 +20,24 @@ def judged(events, wm):
     return [ev for ev in transform.payments(events) if not ev.get("_lab") and (wm is None or ev["_ts"] <= wm)]
 
 
-# Pure function: velocity rule against card-testing attacks. Recall counts attacks;
-# an alert is right when its window contains attack payments.
-def score_velocity(valid, policy):
-    attacks, right, wrong = {}, 0, 0
-    for count, label in window_counts(valid, policy["velocity_window_s"]):
-        fired = count > policy["velocity_threshold"]
-        if label not in (None, "near"):
-            attacks[label] = attacks.get(label, False) or fired
-        if fired:
-            right, wrong = right + (label is not None), wrong + (label is None)
-    caught = sum(attacks.values())
-    return {"rule": "VELOCITY", "target": "Card-testing attacks", "fraud": len(attacks), "caught": caught,
+# Pure function: {attack id: kind} of the attacks that have ended. A slow attack still under way is not judged yet.
+def ended_attacks(valid):
+    return {ev["_attack"]: attack_kind(ev) for ev in valid if ev.get("_attack") and not ev.get("_attack_left")}
+
+
+# Pure function: (attacks caught, right alerts, false alerts) of one velocity rule.
+# An alert is right when its window contains attack payments.
+def velocity_outcome(valid, window_s, threshold):
+    fired = [label for count, label in window_counts(valid, window_s) if count > threshold]
+    wrong = sum(1 for label in fired if label is None)
+    return {label for label in fired if label not in (None, "near")}, len(fired) - wrong, wrong
+
+
+# Pure function: one velocity rule against the kind of attack it is meant for. Recall counts attacks.
+def score_velocity(rule, target, outcome, attacks):
+    caught_ids, right, wrong = outcome
+    caught = len(caught_ids & attacks)
+    return {"rule": rule, "target": target, "fraud": len(attacks), "caught": caught,
             "alerts": right + wrong, "false_alerts": wrong,
             "recall": ratio(caught, len(attacks)), "precision": ratio(right, right + wrong)}
 
@@ -61,6 +67,12 @@ def evaluate(events, wm, policy):
     amount = score_amount(ratios, spikes, policy["amount_multiplier"])
     curve = [{"multiplier": m, **{k: v for k, v in score_amount(ratios, spikes, m).items() if k in ("recall", "precision", "false_alerts")}}
              for m in MULTIPLIERS]
-    return {"payments": len(valid), "rules": [score_velocity(valid, policy), amount], "curve": curve,
+    kinds = ended_attacks(valid)
+    fast = velocity_outcome(valid, policy["velocity_window_s"], policy["velocity_threshold"])
+    slow = velocity_outcome(valid, policy["slow_velocity_window_s"], policy["slow_velocity_threshold"])
+    rules = [score_velocity("VELOCITY", "Fast card testing", fast, {a for a, kind in kinds.items() if kind == "fast"}),
+             score_velocity("SLOW_VELOCITY", "Slow card testing", slow, {a for a, kind in kinds.items() if kind == "slow"}), amount]
+    return {"payments": len(valid), "rules": rules, "curve": curve,
+            "attacks": {"fraud": len(kinds), "caught": len((fast[0] | slow[0]) & set(kinds))},
             "multiplier": policy["amount_multiplier"],
             "without_baseline": len(spikes) - sum(1 for _, is_fraud, _ in ratios if is_fraud), "zar_at_risk": round(sum(spikes), 2), "zar_caught": amount["zar_caught"]}

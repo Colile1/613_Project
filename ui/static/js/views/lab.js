@@ -44,9 +44,8 @@ function amountText(a) {
 function verdict(r) {
   if (r.dead_lettered) return callout('report', [h('b', {}, 'Stopped before the fraud rules. '), `${num(r.dead_lettered)} payment went to the dead-letter container because a required field was missing. It is kept for audit and never reaches the statistics.`], 'warn');
   if (r.caught) return callout('crisis_alert', [h('b', {}, `Caught at payment ${r.caught_at} of ${r.payments.length}. `), `Card ${r.card_id} is now on the analyst queue under Analytics, Fraud trends.`], 'err');
-  const slow = r.payments.length > r.velocity.threshold;
-  return callout('check_circle', [h('b', {}, 'No alert. '), slow
-    ? 'You got past the velocity rule by spreading the payments out. A longer second window would close this gap, at the cost of more false alerts. Test that trade-off in Transform, Threshold explorer.'
+  return callout('check_circle', [h('b', {}, 'No alert. '), r.payments.length > r.velocity.threshold
+    ? `You got past both velocity rules by staying at or below ${r.velocity.threshold} payments in ${seconds(r.velocity.window_s)} and ${r.slow_velocity.threshold} in ${seconds(r.slow_velocity.window_s)}. A stricter limit would catch this, at the cost of more false alerts: try it in Transform, Job settings, then compare the scores in Analytics, Detection quality.`
     : 'To the pipeline this looks like normal spending.']);
 }
 
@@ -56,7 +55,7 @@ function rule(title, fired, text) {
 
 function outcome(p) {
   if (p.dead_letter) return chip(p.dead_letter, 'warn', 'report');
-  const hits = [p.velocity ? 'velocity' : null, p.high_amount ? 'high amount' : null].filter(Boolean);
+  const hits = [p.velocity ? 'velocity' : null, p.slow_velocity ? 'slow velocity' : null, p.high_amount ? 'high amount' : null].filter(Boolean);
   return hits.length ? chip('Alert: ' + hits.join(' and '), 'bad', 'crisis_alert') : 'stored, no alert';
 }
 
@@ -64,7 +63,7 @@ function drawResult(r) {
   if (r.error) return clear(refs.result, callout('error', r.error, 'err'));
   clear(refs.result, card('What the pipeline did', `Card ${r.card_id}, ${r.customer.customer_name || 'unknown'} (fictional), mixed into ${seconds(r.seconds)} of other traffic`, h('div', { class: 'grid' },
     verdict(r),
-    h('div', { class: 'grid g2' }, rule('Velocity rule', r.velocity.fired, velocityText(r.velocity)), rule('High-amount rule', r.high_amount.fired, amountText(r.high_amount))),
+    h('div', { class: 'grid g3' }, rule('Velocity rule', r.velocity.fired, velocityText(r.velocity)), rule('Slow velocity rule', r.slow_velocity.fired, velocityText(r.slow_velocity)), rule('High-amount rule', r.high_amount.fired, amountText(r.high_amount))),
     table([{ key: 'n', label: 'Payment', num: true }, { key: 'event_time', label: 'Event time', fmt: time }, { key: 'category', label: 'Category' },
       { key: 'amount', label: 'Amount', num: true, fmt: zar }, { key: 'velocity', label: 'Outcome', fmt: (v, row) => outcome(row) }], r.payments, { height: '360px' }))));
 }

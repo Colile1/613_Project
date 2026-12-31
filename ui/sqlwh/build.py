@@ -15,15 +15,17 @@ TABLES = {
     "category_trends": ("Query 3 \u00b7 5-minute hopping window per category", "Cosmos \u00b7 aggregates"),
     "transactions": ("Query 6 \u00b7 transactions enriched with card data", "Cosmos \u00b7 aggregates"),
     "velocity_alerts": ("Query 4 \u00b7 velocity fraud alerts", "Cosmos \u00b7 fraud_alerts"),
+    "slow_velocity_alerts": ("Query 7 \u00b7 slow velocity fraud alerts", "Cosmos \u00b7 fraud_alerts"),
     "high_amount_alerts": ("Query 5 \u00b7 high-amount fraud alerts", "Cosmos \u00b7 fraud_alerts"),
     "dead_letter": ("Query 1 \u00b7 malformed events", "Cosmos \u00b7 dead_letter"),
 }
 COLLECTION_TABLE = {"card_windows": "card_windows", "category_trends": "category_trends", "enriched": "transactions",
-                    "velocity": "velocity_alerts", "high_amount": "high_amount_alerts", "dead_letter": "dead_letter"}
+                    "velocity": "velocity_alerts", "slow_velocity": "slow_velocity_alerts", "high_amount": "high_amount_alerts", "dead_letter": "dead_letter"}
 VIEWS = {
     "aggregates": ("Cosmos container: all three aggregate shapes (record_type tells them apart)",
                    [("card_windows", "card_window"), ("category_trends", "category_trend"), ("transactions", "transaction")]),
-    "fraud_alerts": ("Cosmos container: velocity and high-amount alerts", [("velocity_alerts", None), ("high_amount_alerts", None)]),
+    "fraud_alerts": ("Cosmos container: velocity, slow velocity and high-amount alerts",
+                     [("velocity_alerts", None), ("slow_velocity_alerts", None), ("high_amount_alerts", None)]),
 }
 
 

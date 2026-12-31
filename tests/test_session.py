@@ -67,6 +67,28 @@ def test_resending_every_payment_changes_no_window_spend_or_alert(ctx):
     originals = [e for e in ctx.session.events if not e["is_duplicate"]]
     twice = [copy for e in originals for copy in (dict(e), {**e, "is_duplicate": True})]
     once, doubled = (run_pipeline(events, policy, cards)["collections"] for events in (originals, twice))
-    assert len(once["enriched"]) > 1000 and once["velocity"] and once["high_amount"]
-    for key in ("card_windows", "category_trends", "velocity", "high_amount", "enriched"):
+    assert len(once["enriched"]) > 1000 and once["velocity"] and once["slow_velocity"] and once["high_amount"]
+    for key in ("card_windows", "category_trends", "velocity", "slow_velocity", "high_amount", "enriched"):
         assert doubled[key] == once[key], key
+
+
+def test_slow_attack_continues_after_a_restart(tmp_path):
+    def slow_traffic(path, *parts):
+        context = make_context(path, seconds=0)
+        context.session.update("config", {"slow_attack_prob": 0.05})
+        for seconds in parts:
+            context.session.advance(seconds)
+            context.db.close()
+            context.db = Database(path)
+            context.session = PipelineSession(context.db)
+        events = plain(context.session.events)
+        context.db.close()
+        return events
+    whole, split = slow_traffic(tmp_path / "a.db", 240), slow_traffic(tmp_path / "b.db", 100, 140)
+    assert whole == split
+    attacks = {}
+    for ev in whole:
+        if ev.get("_attack_kind") == "slow":
+            attacks.setdefault(ev["_attack"], []).append(ev["_attack_left"])
+    assert max(len(left) for left in attacks.values()) > 2
+    assert all(left == list(range(left[0], left[0] - len(left), -1)) for left in attacks.values())

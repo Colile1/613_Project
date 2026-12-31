@@ -13,7 +13,7 @@ from ui.storage import repositories as repo
 from ui.storage import saved_queries, saved_views
 from ui.storage.db import Database
 
-DEMO_SEED, DEMO_SECONDS = 613, 480
+DEMO_SEED, DEMO_SECONDS = 614, 480      # first seed from 613 whose traffic holds both kinds of card testing
 TICK_S = 0.5
 ctx = None
 
