@@ -19,7 +19,7 @@ from ui.server.http_server import LocalServer  # noqa: E402
 
 DIST = ROOT / "dist"
 SITE_URL = "https://colile1.github.io/613_Project/"
-PACKAGES = ["ui", "ui/etl", "ui/server", "ui/integrations", "ui/storage", "ui/sqlwh", "ui/browser"]
+PACKAGES = ["ui", "ui/etl", "ui/server", "ui/integrations", "ui/storage", "ui/sqlwh", "ui/browser", "ui/screening"]
 DATA = ["simulator/schema.py", "reference_data/card_metadata.json"]
 POLICY = ("default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
           "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'")

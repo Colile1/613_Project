@@ -11,6 +11,7 @@ Keeps everything the control centre needs to continue after a restart or crash, 
 | `runs`, `run_lines` | Every `producer.py` / `pip install` run started from the Azure page and its full output |
 | `saved_queries` | Queries saved from the Query page (SQL plus builder layout and mode) |
 | `saved_views` | SQL views the user added to the warehouse (recreated in every rebuilt copy) |
+| `checks`, `check_verdicts` | Payment files a user loaded (card numbers masked first) and the decisions made on their alerts |
 
 ## Design
 

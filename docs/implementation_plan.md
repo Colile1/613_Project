@@ -42,6 +42,21 @@ To undo a bad release, revert the commit and push. The previous version is live 
 | 1 | Validate the templates in CI, and run the query in Microsoft's local engine | 23 | The check passes on every push | Done: same results as the Python engine |
 | 2 | One recorded run of 30 minutes, then delete the resources | 15 | Latency, throughput and cost are in the README | Open, uses Azure credit |
 
+## Release 4: useful with your own payments
+
+Until now the app could only check payments it invented. This release lets a person load their own file. Everything stays in their browser.
+
+| Step | Work | Items | Done when | Status |
+|---|---|---|---|---|
+| 1 | Read a CSV of payments: amounts, dates, column guesses, card numbers masked before storage | 24 | Messy test files import correctly and no full card number is stored | Done |
+| 2 | Rules for a file, with a reason for every flag | 24 | Velocity counts equal the live engine's counts on the same payments | Done |
+| 3 | Review page: open an alert, mark it fraud or false alarm, add a note | 18 | Decisions survive a reload; no network request during an import | Open |
+| 4 | Suggest limits from those decisions | 25 | The predicted numbers equal the numbers after applying the suggestion | Open |
+| 5 | Report to print or send, and a CSV of flagged payments | 26 | One self-contained page with no full card number | Open |
+| 6 | Test the rules on public card data | 17 | A results table, or a written reason why no public dataset fits | Open |
+
+The live-stream engine is not reused for files. Its amount rule compares a payment with the last 10 minutes of its category, and a small shop often has no other payment in that time.
+
 ## Not planned
 
-User accounts, a hosted database and real card data. Each adds cost or risk without helping any journey in `user-journeys.md`.
+User accounts, a hosted database, and any feature that sends a visitor's payments to a server. Each adds cost or risk without helping any journey in `user-journeys.md`.

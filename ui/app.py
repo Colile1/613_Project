@@ -16,7 +16,7 @@ from ui.integrations.process_runner import ProcessRunner  # noqa: E402
 from ui.server.http_handler import make_handler  # noqa: E402
 from ui.server.http_server import LocalServer  # noqa: E402
 from ui.storage.db import Database, DB_PATH  # noqa: E402
-from ui.storage import saved_queries, saved_views, cost_log  # noqa: E402
+from ui.storage import checks, saved_queries, saved_views, cost_log  # noqa: E402
 from ui.sqlwh.engine import SqlWarehouse  # noqa: E402
 
 
@@ -31,6 +31,7 @@ def get_options():
 
 # Creates tables added after the first release (older databases and restored backups lack them).
 def ensure_tables(db):
+    checks.ensure_tables(db)
     for module in (saved_queries, saved_views, cost_log):
         module.ensure_table(db)
 

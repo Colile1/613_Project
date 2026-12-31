@@ -10,7 +10,7 @@ from ui.etl.session import PipelineSession
 from ui.server.routes import SHARED_GET, SHARED_POST, GET_ROUTES, POST_ROUTES
 from ui.sqlwh.engine import SqlWarehouse
 from ui.storage import repositories as repo
-from ui.storage import saved_queries, saved_views
+from ui.storage import checks, saved_queries, saved_views
 from ui.storage.db import Database
 
 DEMO_SEED, DEMO_SECONDS = 614, 480      # first seed from 613 whose traffic holds both kinds of card testing
@@ -64,6 +64,7 @@ def boot(path):
     db = Database(path, journal="MEMORY")
     saved_queries.ensure_table(db)
     saved_views.ensure_table(db)
+    checks.ensure_tables(db)
     first_visit = not repo.list_sessions(db)
     session = BrowserSession(db)
     if first_visit:

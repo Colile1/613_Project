@@ -1,0 +1,142 @@
+# api_checks.py : endpoints for checking a file of payments
+# The file arrives as text from the page. In the browser edition that is a
+# message inside the same tab, so the payments never leave the device.
+
+from ui.screening import cases, columns, rules, sample, tuning
+from ui.screening.payments import read_payments
+from ui.screening.reader import FileProblem, read_table
+from ui.storage import checks
+
+MAX_CHARACTERS = 20_000_000
+PREVIEW_ROWS = 5
+opened = {}      # the measurements of the check in use: slow to make, and the same until another is opened
+
+
+# Raises a readable problem for text that is too big to read.
+def table_of(text):
+    if len(text) > MAX_CHARACTERS:
+        raise FileProblem("The file is larger than 20 MB. Split it by month and check each part.")
+    return read_table(text)
+
+
+# Loads a check with its measurements, or raises.
+def load(ctx, check_id):
+    check = checks.load(ctx.db, int(check_id))
+    if check is None:
+        raise FileProblem("This check no longer exists.")
+    key = (str(ctx.db.path), check["id"], check["created_at"])
+    measured = opened.get(key)
+    if measured is None:
+        measured = rules.measure(check["payments"], check["facts"]["has_time"])
+        opened.clear()
+        opened[key] = measured
+    return check, measured
+
+
+# Pure function: turns expected problems into {"error": text}, so the page can show them as they are.
+def friendly(endpoint):
+    def call(ctx, values):
+        try:
+            return endpoint(ctx, values)
+        except FileProblem as problem:
+            return {"error": str(problem)}
+    return call
+
+
+# GET /api/checks
+@friendly
+def list_checks(ctx, q):
+    return {"checks": checks.list_all(ctx.db)}
+
+
+# POST /api/checks/preview {text} - columns, a guess of what they hold and the first rows
+@friendly
+def preview(ctx, body):
+    table = table_of(str(body.get("text", "")))
+    return {"columns": table["columns"], "rows": [cells for _, cells in table["rows"][:PREVIEW_ROWS]], "lines": len(table["rows"]),
+            "guess": columns.guess(table), "fields": [{"key": k, "label": label, "required": required} for k, (label, required, _) in columns.FIELDS.items()]}
+
+
+# Reads a file, saves it as a check and returns its id.
+def store(ctx, name, text, mapping=None, days_first=None):
+    table = table_of(text)
+    facts = read_payments(table, mapping or columns.guess(table), days_first)
+    payments = facts.pop("payments")
+    return {"ok": True, "id": checks.add(ctx.db, name, rules.DEFAULTS, {**facts, "count": len(payments)}, payments)}
+
+
+# POST /api/checks/import {name, text, mapping, days_first}
+@friendly
+def import_file(ctx, body):
+    days_first = body.get("days_first")
+    return store(ctx, str(body.get("name", "")), str(body.get("text", "")), body.get("mapping") or {}, days_first if isinstance(days_first, bool) else None)
+
+
+# POST /api/checks/sample
+@friendly
+def import_sample(ctx, body):
+    return store(ctx, sample.NAME, sample.build())
+
+
+# GET /api/checks/open?id= - the cases and totals of one check
+@friendly
+def open_check(ctx, q):
+    check, measured = load(ctx, q.get("id", 0))
+    found = cases.build(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+    return {"id": check["id"], "name": check["name"], "created_at": check["created_at"], "settings": check["settings"], "facts": check["facts"], "rules": rules.RULES,
+            "summary": cases.summary(check["payments"], measured, check["settings"], found), "cases": found}
+
+
+# The case that holds a line, with the check around it.
+def find_case(ctx, check_id, key):
+    check, measured = load(ctx, check_id)
+    found = cases.build(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+    case = next((c for c in found if c["key"] == int(key)), None)
+    if case is None:
+        raise FileProblem("This alert no longer exists with the current limits.")
+    return check, measured, case
+
+
+# GET /api/checks/case?id=&key= - one case with the payments around it
+@friendly
+def case_view(ctx, q):
+    check, measured, case = find_case(ctx, q.get("id", 0), q.get("key", 0))
+    return {"case": case, **cases.context(check["payments"], measured, check["settings"], case)}
+
+
+# GET /api/checks/tuning?id= - what other limits would have done
+@friendly
+def tuning_view(ctx, q):
+    check, measured = load(ctx, q.get("id", 0))
+    return tuning.explore(check["payments"], measured, check["settings"], checks.verdicts(ctx.db, check["id"]))
+
+
+# POST /api/checks/decide {id, key, verdict: fraud|ok|null, note}
+@friendly
+def decide(ctx, body):
+    verdict = body.get("verdict")
+    if verdict is not None and verdict not in cases.VERDICTS:
+        raise FileProblem("Choose fraud or false alarm.")
+    check, _, case = find_case(ctx, body.get("id", 0), body.get("key", 0))
+    checks.decide(ctx.db, check["id"], case["key"], case["lines"], verdict, str(body.get("note", "")))
+    return {"ok": True}
+
+
+# POST /api/checks/settings {id, ...limits}
+@friendly
+def save_settings(ctx, body):
+    check, _ = load(ctx, body.get("id", 0))
+    try:
+        settings = rules.clean_settings({k: v for k, v in body.items() if k != "id"}, check["settings"])
+    except (TypeError, ValueError) as exc:
+        raise FileProblem(f"The limits were not changed: {exc}") from exc
+    checks.save_settings(ctx.db, check["id"], settings)
+    return {"ok": True, "settings": settings}
+
+
+# POST /api/checks/delete {id}
+@friendly
+def delete(ctx, body):
+    checks.delete(ctx.db, int(body.get("id", 0)))
+    opened.clear()
+    return {"ok": True}

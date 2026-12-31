@@ -34,6 +34,7 @@ stored in `ui/data/control_centre.db` as they change, and restored on the next s
 | `integrations/` | Project file access, environment checks, producer runner, live Cosmos DB reader |
 | `storage/` | SQLite persistence: sessions, raw event log, UI preferences, run logs, saved queries (see `storage/README.md`) |
 | `static/` | The single-page interface: `index.html`, `css/`, `js/` (one module per page in `js/views/`) |
+| `screening/` | Checks a person's own CSV of payments: reading, masking, rules, cases, suggestions (see `screening/README.md`) |
 | `browser/` | The public demo edition: the same engine inside the visitor's browser (see `browser/README.md`) |
 | `sqlwh/` | The warehouse as a read-only SQL database for the Query page, Data model and exports (see `sqlwh/README.md`) |
 

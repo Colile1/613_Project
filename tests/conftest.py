@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ui.etl.session import PipelineSession  # noqa: E402
 from ui.sqlwh.engine import SqlWarehouse  # noqa: E402
-from ui.storage import saved_queries, saved_views  # noqa: E402
+from ui.storage import checks, saved_queries, saved_views  # noqa: E402
 from ui.storage.db import Database  # noqa: E402
 
 START = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
@@ -22,6 +22,7 @@ def make_context(path, seed=7, seconds=180):
     db = Database(path)
     saved_queries.ensure_table(db)
     saved_views.ensure_table(db)
+    checks.ensure_tables(db)
     session = PipelineSession(db)
     session.reset(seed)
     session.clock = START
