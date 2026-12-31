@@ -1,255 +1,95 @@
-# Modern Stream Processing and Real-Time Data Pipelines
+# Fraud Pipeline Control Centre
 
-Modern stream processing treats events as the primary unit of computation, enabling systems to continuously react to changing conditions with low latency, with exactly-once (or effectively-once) semantics, and with stateful, time-aware analytics. Unlike batch jobs, streaming pipelines must handle out-of-order events, late arrivals, backpressure, and fault recovery while preserving correctness. This is why stream processing has become foundational to fraud detection, IoT monitoring, real-time personalisation, and microservices observability, where decisions must be taken within seconds (or milliseconds) of event occurrence.
+[![CI](https://github.com/Colile1/613_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/Colile1/613_Project/actions/workflows/ci.yml)
 
+A real-time card-fraud detection pipeline that you can try to beat.
 
-A modern streaming platform is typically implemented as an event-driven architecture with durable event logs, scalable consumers, and stream processors capable of windowing, enrichment, joins, and state management. Systems such as Kafka/Flink/Kinesis or Azure-native equivalents provide the backbone for continuous computation, while observability tooling ensures that pipelines are trustworthy, auditable, and operable at scale.
+**[Open the live demo](https://colile1.github.io/613_Project/)**. No login. It runs entirely in your browser; the first visit downloads about 6 MB.
 
+![Fraud Lab: ten small payments on a stolen card, caught at the sixth](docs/images/fraud-lab.png)
 
-## Project Overview
+## The problem
 
-This project aims to demonstrate the creation of a scalable, real-time streaming data pipeline using a blend of cloud-native services and modern stream processing frameworks. The project will highlight the benefits of low-latency data processing, fault tolerance, scalability, and observability—all key principles of modern stream processing architectures.
+A bank has to flag a stolen card within seconds. A nightly batch job finds the fraud after the money is gone. Working on a live stream brings its own problems: payments arrive late, out of order, twice, or with fields missing, and the answer still has to be right.
 
-The architecture will incorporate:
+This project streams simulated South African card payments through five stages, applies two fraud rules, and shows what each stage did.
 
-Azure Event Hubs
-Azure Stream Analytics
-Azure CosmosDB for storing data
-PowerBI for visualising streaming data
-Custom Python, Apache Beam, or other scripting tools for stream processing and transformations
-Optional: Integration with AI/ML models for real-time insights and anomaly detection
+| Rule | Fires when | Aimed at |
+|---|---|---|
+| Velocity | One card makes more than 5 payments in 5 minutes | Someone testing stolen card numbers |
+| High amount | A payment is more than 3 times its merchant category's 10-minute average | Someone emptying an account |
 
-Example Real-World Scenario Options
+## Try this in two minutes
 
-Credit card transaction fraud monitoring
-IoT telemetry pipeline for smart campus / smart building
-Microservices observability (request traces, error events, latency metrics)
-Cybersecurity event streaming (authentication events, alerts, anomalies)
+1. **Fraud Lab**: choose "Test a stolen card" and see it caught at the sixth payment. Then choose "Stay under the radar" and see it get through.
+2. **Analytics, Detection quality**: see recall, precision and the rand value caught.
+3. **Transform, Threshold explorer**: move the velocity rule and watch false alerts trade against detection.
+4. **Query**: ask your own question with drag and drop, or SQL.
 
-Project Implementation Guidelines
+![Detection quality: recall and precision of the two rules against labelled fraud](docs/images/detection-quality.png)
 
-You are required to build a streaming data pipeline using the Azure platform. If you have a compelling reason to use an alternative platform, please discuss it with me beforehand. You do not need to implement all components; you may scale down the solution based on your use case. For example, a minimal implementation could include a single data source, an Event Hub, a database, and a visualisation tool—or any combination of technologies that effectively demonstrate a streaming application.
+The people these paths were designed for are described in [user journeys](docs/user-journeys.md).
 
-A typical implementation consists of the following components. See the reference implementation here https://learn.microsoft.com/en-us/azure/architecture/reference-architectures/data/stream-processing-stream-analytics. You may use this as the foundation of your implementation.
+## How it works
 
- 
+![Architecture: simulator, Event Hubs, Stream Analytics, Cosmos DB, Power BI](docs/diagrams/architecture.svg)
 
+The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, with the infrastructure written in Bicep. A Python engine mirrors every query in [asa/query.sql](asa/query.sql), so the pipeline can be tested and demonstrated without cloud cost. The demo and the results below come from that engine. The Azure version has not yet been run end to end.
 
+| Part | Built with |
+|---|---|
+| Pipeline engine | Python standard library only |
+| Warehouse and saved sessions | SQLite, with read-only SQL for visitors |
+| Interface | HTML, CSS and JavaScript modules, no framework or build step |
+| Public demo | The same Python, running in a Web Worker through Pyodide (WebAssembly) |
+| Cloud design | Azure Stream Analytics SQL, Bicep |
 
+## Decisions worth asking about
 
+**Run the backend in the visitor's browser.** Free servers sleep, and this backend can start processes on its host. Moving the engine into WebAssembly removed the server, its cost and its attack surface, with one codebase for both editions. The price is speed, so sessions are capped at 20 000 events. [Decision record](docs/decisions/browser_edition.md)
 
-Key Requirements:
+**Fix the test data, not the rule.** The velocity rule first fired on 98% of normal payments. The rule was sound: the simulator spread its traffic over only 50 cards. With 5 000 cards the same rule fires on 0.14% of normal payments and caught every simulated attack. [Decision record](docs/decisions/velocity_rule.md)
 
-Real-Time Data Generation and Simulation
-Implement multiple heterogeneous real-time data sources (e.g., transactional events, IoT telemetry, security logs).
+**Compare with the category, not the card.** Most cards have no other payment in the last 10 minutes, so comparing a card with its own history caught 14% of amount spikes. Comparing with the merchant category caught 97%, with false alerts on 0.07% of normal payments. The cost is meaning: an alert now says "unusual for this kind of purchase", not "unusual for this customer".
 
-Simulate some realistic production characteristics:
+**Calculate that average once a minute.** Joining each payment to one ready-made row replaced a join to about 876 rows, with the same detection rate.
 
-Variable throughput
-Burst traffic
-Out-of-order events
-Duplicate events
-Late-arriving data
-Include unique event identifiers and timestamps (event-time vs processing-time distinction).
+**Leave the known gap visible.** Payments spaced a minute apart get past the velocity rule. The Fraud Lab shows this instead of hiding it, and closing it is next on the list.
 
-Provide data schema definitions.
+All of these figures come from simulated fraud with known labels, over three random seeds. They describe the rules, not performance on real card data.
 
+## What I would build next
 
-Ingest streams through Azure Event Hubs with proper partition design. Justify partition key strategy based on scalability and ordering requirements.
+A second, longer velocity window; removing duplicate payments before the rules run; one recorded Azure run with real latency and cost; and a comparison with a simple model. The full ranked list is in [improvements](docs/improvements.md).
 
-Stream processing (Azure Stream Analytics)
-Implement event-time windowing, and perform (stream filtering, aggregations, stream–reference joins (e.g., enrichment lookup), basic anomaly detection). Route invalid or malformed events to a dead-letter output. Measure and document processing latency, throughput, query parallelism and scaling behaviour.
+## Run it yourself
 
-Store processed events as optimised JSON documents in CosmosDB
+You need Python 3.10 or newer. Nothing else has to be installed.
 
-Real-time analytics and dynamic visualisation - Connect Power BI to Cosmos DB (or streaming dataset). Build a dashboard that updates dynamically. Visualise real-time KPIs, event trends, throughput and latency metrics, alert/anomaly indicators. Implement at least one actionable insight (e.g., threshold alert, anomaly flag). Demonstrate dynamic filtering and drill-down analysis.
+```
+python -m ui                      # the full app, at http://127.0.0.1:8613
+python site/build.py --serve      # the public demo, at http://127.0.0.1:8614
+```
 
+Tests:
 
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest                          # engine, rules, security, build
+python -m playwright install chromium
+python -m pytest tests/e2e                # the user journeys in a real browser
+```
 
-Aspects of the implementation will be discussed in class throughout the semester.
+To deploy the Azure version, follow the [starter guide](starter_guide.md).
 
+## Where things are
 
-Ensure you track your Azure credits carefully so they do not exceed the $100 credit limit. If you do it well, you should spend only about $10. Use the costing and notifications to alert you to your cost escalations.
+| Folder | Contents |
+|---|---|
+| `ui/` | The app: engine (`etl/`), API (`server/`), SQL warehouse (`sqlwh/`), browser edition (`browser/`), pages (`static/`) |
+| `simulator/` | Sends events to Azure Event Hubs |
+| `asa/`, `infra/` | Stream Analytics query and Bicep templates |
+| `docs/` | Architecture, schema, decision records, study results |
+| `tests/` | Unit tests and browser journeys |
 
-
-Some potential enhancements for those who are more adventurous:
-
-
-Advanced Data Processing and Enrichment
-
-Use Apache Flink or Azure Databricks for Stream Processing
-
-Replace Azure Stream Analytics with Apache Flink (via Azure Managed Service for Apache Flink) for low-latency, stateful event processing.
-Databricks Structured Streaming can be used for ML-based event processing.
-Data Enrichment with External APIs
-
-Augment real-time data with external APIs, geolocation services, or metadata sources (e.g., enriching transactions with customer demographics).
-
-AI/ML Integration for Predictive Insights
-
-Real-Time Anomaly Detection
-
-Use Azure Machine Learning or Databricks ML for fraud detection, predictive maintenance, or customer behaviour analysis.
-Deploy pre-trained ML models within the stream processing layer to detect anomalies in real-time.
-Intelligent Alerting System
-
-Integrate Azure Logic Apps or Azure Functions to send automated alerts via Teams, Slack, or Email when anomalies are detected.
-
-Visualisation and Business Intelligence Enhancements
-
-Use Real-Time Power BI Dashboards with DirectQuery
-
-Instead of batch loading data, enable Power BI DirectQuery on Cosmos DB or Azure Data Explorer for real-time analytics dashboards.
-AI-Powered Insights in Power BI
-
-Enable Power BI AI Visuals (like key influencers and anomaly detection) to uncover hidden patterns.
-Additional resources for assignment
-No attachments yet
-
-Grading Rubric
-
-## Project Rubric_2026
-Problem definition, scenario justification, and UML architecture design
-
-Limited
-Scenario is vague, weakly defined, or not clearly suitable for stream processing. Little or no explanation of why real-time processing is needed. UML architecture diagram is missing, incorrect, or too unclear to communicate the system structure.
-
-4 Points	
-Sarisfactory
-Scenario is defined at a basic level and is somewhat appropriate for streaming. Some motivation for real-time processing is given, but the justification is limited. A basic UML architecture diagram is included, showing some major components, but it lacks clarity, completeness, or correct relationships.
-
-6 Points	
-Strong
-Scenario is realistic, clearly defined, and well suited to stream processing. The need for low-latency or continuous processing is explained well. A clear UML architecture diagram is provided, showing the main system components, data flow, and major interactions in a logically organised way.
-
-9 Points	
-Excellent
-Scenario is highly relevant, realistic, and strongly justified as a streaming problem. The student clearly explains why stream processing is preferable to batch processing and identifies meaningful operational or business questions. The UML architecture diagram is accurate, well structured, and professionally presented, clearly showing components, data flows, external entities, storage, processing, and reporting layers in a way that strengthens the overall design justification.
-
-12 Points
-Data generation, realism, and schema design
-
-Limited
-Data stream is trivial, poorly structured, or unrealistic. Little evidence of schema design. Missing IDs or timestamps. No meaningful simulation of streaming behaviour
-
-0 Points	
-Satisfactory
-Data stream is usable but basic. Schema is partially documented. Includes some event identifiers and timestamps, but limited realism. Minimal simulation of streaming characteristics
-
-5 Points	
-Strong
-Data stream is well structured, schema is documented, and data is realistic for the use case. Includes IDs, timestamps, and multiple meaningful event fields. Demonstrates some realistic streaming behaviours such as burstiness, duplicates, or variable throughput.
-
-10 Points	
-Excellent
-Data stream is rich, well documented, and convincingly realistic. Schema is clearly defined and appropriate. Includes event IDs, event-time and processing-time awareness, and multiple production-like behaviours such as burst traffic, out-of-order events, duplicates, and late arrivals.
-
-15 Points
-Ingestion architecture and Event Hubs design
-
-Limited
-Event ingestion is incomplete, unreliable, or poorly explained. Event Hubs is absent, misconfigured, or used superficially. No meaningful partitioning justification.
-
-5 Points	
-Satisfactory
-Event ingestion works at a basic level. Event Hubs is configured correctly enough for demonstration. Some partitioning or ingestion explanation is given, but justification is weak.
-
-8 Points	
-Strong
-Event ingestion is functional and well explained. Event Hubs is configured appropriately. The partition count and partition key are reasonably chosen and aligned with scalability or ordering needs.
-
-11 Points	
-Excellent
-Event ingestion is robust, well justified, and aligned with streaming requirements. Event Hubs design reflects a clear understanding of partitioning, ordering, scalability, and trade-offs. The partition key strategy is convincingly justified in relation to the data and use case.
-
-15 Points
-Stream processing design and correctness
-
-Limited
-Processing logic is minimal, incorrect, or mostly batch-like in nature. Little evidence of event-time thinking. Queries are trivial or poorly matched to the problem.
-
-9 Points	
-Satisfactory
-Basic stream processing is implemented, such as simple filtering or aggregation. Some understanding of streaming is shown, but treatment of time, windows, or correctness is limited.
-
-14 Points	
-Strong
-Stream processing includes meaningful filtering, aggregation, and event-time windowing. Logic is correct for the chosen scenario. May include enrichment, joins, or basic anomaly detection. Student shows a clear understanding of streaming semantics.
-
-19 Points	
-Excellent
-Stream processing is sophisticated, correct, and well matched to the use case. Demonstrates event-time windowing, meaningful aggregations, joins or enrichment where appropriate, anomaly detection or alert logic, and careful treatment of streaming concerns such as late arrivals, out-of-order events, invalid events, or dead-letter handling.
-
-25 Points
-Storage and Cosmos DB data modelling
-
-Limited
-Storage layer is poorly designed, missing, or weakly connected to the use case. Data model is unclear or unsuitable.
-
-3 Points	
-Satisfactory
-Processed data is stored correctly at a basic level. Document structure is usable, but modelling choices are not well justified.
-
-5 Points	
-Strong
-Cosmos DB is used appropriately, with a sensible document model and reasonable alignment to the query or dashboard requirements. Some consideration of partitioning or efficiency is evident.
-
-7 Points	
-Excellent
-Cosmos DB design is well thought out and justified. Document structure, partitioning, indexing, and storage choices are clearly aligned with streaming output, efficient querying, and scalability requirements.
-
-10 Points
-Power BI real-time analytics, report quality, and actionable insight
-
-Limited
-Power BI artefact is weak, incomplete, or mostly decorative. Visuals are inappropriate or minimally informative. Little evidence of structure, interpretation, or technical explanation.
-
-6 Points	
-Satisfactory
-Power BI artefact is functional and presents basic metrics or visuals. Some report structure is evident, but explanation, interaction, and interpretation are limited. Visual choices are adequate but basic.
-
-10 Points	
-Strong
-Power BI artefact is clear, logically structured, and useful for real-time analysis. Visuals are appropriate for KPIs, trends, alerts, or throughput. Supports interaction such as filtering or drill-down. Measures, design choices, and findings are explained reasonably well.
-
-14 Points	
-Excellent
-Power BI artefact is polished, coherent, and analytically strong. It functions both as a real-time dashboard and as a structured analytical report. Visuals are well chosen for each metric, support dynamic analysis, and communicate trends, anomalies, and operational state clearly. The student explains visual logic, report structure, design choices, insights, trade-offs, and decision-support value in a technically mature way, including at least one actionable insight such as alerting, anomaly flagging, or threshold-based interpretation.
-
-18 Points
-Observability, performance evaluation, and cost awareness
-
-Limited
-Little or no evidence of monitoring, performance measurement, or operational thinking. No discussion of latency, throughput, scaling, or cost.
-
-3 Points	
-Satisfactory
-Some basic performance or operational discussion is included, but evidence is limited. Monitoring and cost awareness are mentioned only superficially.
-
-5 Points	
-Strong
-Student measures or discusses relevant operational metrics such as latency, throughput, or scaling behaviour. Some observability and cost-awareness practices are shown.
-
-7 Points	
-Excellent
-Strong evidence of engineering maturity. Student measures and interprets latency, throughput, scaling behaviour, or query parallelism, and demonstrates observability thinking. Cost control, budget awareness, or resource management is explicitly considered and managed well.
-
-10 Points
-Advanced features and innovation
-
-Limited
-No advanced features beyond the minimum, or extensions are attempted unsuccessfully.
-
-1 Points	
-Satisfactory
-One modest extension is attempted, but integration or relevance is limited.
-
-2 Points	
-Strong
-Includes one meaningful advanced enhancement, such as API enrichment, automated alerting, richer anomaly logic, or alternative processing tools, with reasonable integration.
-
-3 Points	
-Excellent
-Includes substantial and well-executed advanced work that clearly strengthens the project, such as ML-based anomaly detection, external enrichment, intelligent alerting, advanced observability, or use of Beam, Flink, Databricks, or Functions with strong justification.
-
-5 Points
+Built by Colile Sibanda. It began as an honours project for ITRI613 Databases at North-West University. All names, cards and payments are fictional. [MIT licence](LICENSE).

@@ -1,0 +1,47 @@
+# Implementation plan: from coursework to live demo
+
+Item numbers refer to `improvements.md`. Each step leaves the app working.
+
+## Release 1: public demo
+
+| Step | Work | Items | Done when | Status |
+|---|---|---|---|---|
+| 1 | Bring the local folder level with GitHub | | Same commit, older drafts kept in a stash | Done |
+| 2 | Split the API routes; add the origin check | 2, 3 | A cross-site POST to the running server gets 403 and changes nothing | Done |
+| 3 | Prove the engine runs in the browser | 1 | The page answers an API call without a server | Done |
+| 4 | Browser engine, worker, start-up screen, saved sessions | 1, 5 | First visit has data; a reload keeps it | Done |
+| 5 | Fraud Lab | 6 | Each ready-made attack gives the outcome the page promises, as a test | Done |
+| 6 | Detection quality | 7 | The scorecard's alert counts equal the warehouse's alert counts | Done |
+| 7 | Tests, build script, CI | 8, 9, 10 | All tests pass locally; breaking a rule on purpose makes them fail | Done |
+| 8 | README, journeys, decision record, licence | 4, 11 | A stranger can say what it is within two minutes | Done |
+| 9 | Go live | 1 | The journeys pass against the public address | Needs a push, see below |
+
+### Step 9: go live
+
+1. Commit the changes and push them to `master`.
+2. GitHub repository, Settings, Pages, Source: choose **GitHub Actions**.
+3. Wait for the CI workflow to finish. If it ran before step 2, start it again from the Actions tab.
+4. Test the public site: `DEMO_URL=https://colile1.github.io/613_Project/ python -m pytest tests/e2e`
+5. Add the address and topics to the repository's About box, then pin the repository.
+
+To undo a bad release, revert the commit and push. The previous version is live again when CI finishes.
+
+## Release 2: better detection
+
+| Step | Work | Items | Done when |
+|---|---|---|---|
+| 1 | Correct duplicates in the simulator and engine, re-run both studies | 13 | Study results and decision record updated |
+| 2 | Remove duplicates before the fraud rules | 14 | A duplicate no longer changes spend or velocity |
+| 3 | Second velocity window | 12 | "Stay under the radar" is caught, with noise still at or below 1% |
+| 4 | Compare with a simple model | 16 | One table: rules against model, on the same labelled traffic |
+
+## Release 3: proven on Azure
+
+| Step | Work | Items | Done when |
+|---|---|---|---|
+| 1 | Validate the templates in CI | 23 | The check passes on every push |
+| 2 | One recorded run of 30 minutes, then delete the resources | 15 | Latency, throughput and cost are in the README |
+
+## Not planned
+
+User accounts, a hosted database and real card data. Each adds cost or risk without helping any journey in `user-journeys.md`.

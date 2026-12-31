@@ -1,6 +1,6 @@
 # Rubric Review
 
-Status of each criterion in the 2026 project rubric (README.md), the evidence in this repository, and what is still needed for full marks. Reviewed 2026-10-15.
+Status of each criterion in the 2026 project rubric (`docs/assignment_brief.md`), the evidence in this repository, and what is still needed for full marks. Reviewed 2026-10-15.
 
 | # | Criterion (max) | Evidence in the project | Status | Still needed |
 |---|---|---|---|---|

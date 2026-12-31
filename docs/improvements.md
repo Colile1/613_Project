@@ -1,0 +1,48 @@
+# Improvements, in priority order
+
+What it takes to turn the ITRI613 coursework into a public product, ranked by how much each item changes a visitor's or employer's judgement for the effort involved. Reviewed 2026-12-31.
+
+**Done** = built and tested in this repository. **Open** = not started.
+
+## Priority 1: without these it cannot be shown
+
+| # | Improvement | Why it matters | Status |
+|---|---|---|---|
+| 1 | Host it live, for free, with no login | A working link is judged first. Azure costs about $0.32 for every hour it runs, so it cannot stay on | Done: runs in the browser, ready for GitHub Pages |
+| 2 | Block cross-site requests to the local app | Any website open in the same browser could call the local API, including "delete all Azure resources" | Done: `ui/server/origin.py` |
+| 3 | Separate safe endpoints from dangerous ones | A public version must not start processes, write files or read settings | Done: `ui/server/routes.py`, every local route tested |
+| 4 | Replace the README | It was the lecturer's assignment brief, so a visitor could not tell what was built | Done: case study; brief moved to `docs/assignment_brief.md` |
+| 5 | Never open on an empty page | A new session had no data | Done: 8 simulated minutes on first visit |
+
+## Priority 2: these make it worth remembering
+
+| # | Improvement | Why it matters | Status |
+|---|---|---|---|
+| 6 | Let visitors attack the pipeline | Turns a dashboard to look at into something to do, and explains the rules | Done: Fraud Lab |
+| 7 | Measure the rules | "It detects fraud" means little without recall, precision and false alerts | Done: Analytics, Detection quality |
+| 8 | Automated tests | There were none. The windows and thresholds are where mistakes hide | Done: unit tests plus browser journeys |
+| 9 | CI that deploys only what passes | Shows professional practice and stops a broken demo from going live | Done: `.github/workflows/ci.yml`; first run happens on push |
+| 10 | Reliable page load | The server queued 5 connections while the page needs about 45 files, so it could load blank | Done: `ui/server/http_server.py` |
+| 11 | Licence | Without one, nobody may legally reuse the code | Done: MIT |
+
+## Priority 3: next steps
+
+| # | Improvement | Why it matters | Effort |
+|---|---|---|---|
+| 12 | Catch slow card testing | Payments spaced a minute apart get past the velocity rule, as the Fraud Lab shows. Add a longer second window and measure its false alerts | Medium |
+| 13 | Make duplicates real duplicates | A "duplicate" reuses the transaction id but gets a new card and amount, in both the simulator and the local engine. A true re-send is identical. Fixing it means re-running both studies | Small |
+| 14 | Remove duplicates in the pipeline | Duplicates are counted twice in spend and in the velocity rule | Medium |
+| 15 | Run the Azure version once, end to end | The Azure code has not been proven by a full run. One recorded run gives real latency and cost figures | Medium, uses credit |
+| 16 | Compare the rules with a simple model | Shows whether machine learning earns its complexity here | Medium |
+| 17 | Test on public card data | All scores come from fraud the simulator invented | Large |
+| 18 | Alert workflow | An analyst could mark an alert as fraud or not, which feeds back into the scores | Medium |
+
+## Priority 4: polish
+
+| # | Improvement | Why it matters | Effort |
+|---|---|---|---|
+| 19 | Process events incrementally | Every refresh recomputes all windows. Incremental state would lift the 20 000-event limit | Large |
+| 20 | Move `todo.md`, `log.md`, `rules.md` and `0.ps1` out of the root | Working notes are the first thing a visitor sees in the file list | Small |
+| 21 | Host the runtime and fonts with the site | Removes the dependency on jsDelivr and Google Fonts | Small, adds about 13 MB |
+| 22 | Full accessibility audit | Keyboard focus, labels and reduced motion are handled. A screen-reader pass is still needed | Small |
+| 23 | Validate the Bicep templates in CI | Catches infrastructure mistakes without deploying | Small |

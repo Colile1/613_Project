@@ -205,3 +205,14 @@
 **Why:** Every remaining step in the project required a terminal or editing a file by hand.
 
 **Impact:** The studies now pin their simulated start time, so re-runs give identical results. This changed the deployed amount rule's measured false-alert rate from 0.05% to 0.07% (detection unchanged at 97%); the decision record was corrected. File writers keep each file's line endings byte-for-byte (tested with LF and CRLF). Tested: diagram rebuild, a study, 17 screenshots, todo tick/untick, cost log, session import, backup restore on a temporary database, and the Azure buttons' "CLI not installed" path.
+
+
+---
+
+## [2026-12-31] Public demo edition, Fraud Lab, detection scorecard, tests and CI
+
+**What was done:** Added a browser edition of the control centre (`ui/browser/`, `ui/static/js/hosted/`, `site/build.py`) that runs the same Python engine in a Web Worker with Pyodide, so it can be hosted free on GitHub Pages. Added the Fraud Lab (`ui/etl/lab.py`), where visitors send their own payments through the pipeline, and a detection scorecard (`ui/etl/evaluation.py`) with recall, precision and rand value caught. Split the API routes into shared and local-only (`ui/server/routes.py`). Added unit tests, browser tests, a CI workflow and a licence. The README is now a case study; the assignment brief moved to `docs/assignment_brief.md`.
+
+**Why:** The project could only be seen by someone who installed it. Azure cannot stay on for free, and a public Python server would sleep when idle and expose endpoints that start processes.
+
+**Impact:** Two faults in the local app were found and fixed. Any website open in the same browser could call the local API, including the Azure delete action; requests from other sites now get 403 (`ui/server/origin.py`). The server also queued only 5 connections while the page loads about 45 files, which could leave it blank (`ui/server/http_server.py`). The Fraud Lab also showed that payments spaced a minute apart get past the velocity rule; this is recorded in `docs/improvements.md`.
