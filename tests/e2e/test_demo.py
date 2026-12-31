@@ -126,6 +126,7 @@ def test_visitor_queries_and_exports(browser, url):
 
 def test_phone_layout_has_no_sideways_scrolling(browser, url):
     page = open_page(browser, url, width=390, height=844, has_touch=True)
+    page.add_style_tag(content="* { letter-spacing: .4px }")      # fonts are wider on some devices
     for name in PAGES:
         visit(page, name)
         shot(page, "phone-" + name.replace("/", "-"))
