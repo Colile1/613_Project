@@ -33,7 +33,7 @@ To undo a bad release, revert the commit and push. The previous version is live 
 | 1 | Correct duplicates in the simulator and engine, re-run both studies | 13 | Study results and decision record updated | Done |
 | 2 | Remove duplicates before the fraud rules | 14 | A duplicate no longer changes spend or velocity | Done |
 | 3 | Second velocity window | 12 | "Stay under the radar" is caught, with noise still at or below 1% | Done: 98% of slow attacks caught, 0.55% noise |
-| 4 | Compare with a simple model | 16 | One table: rules against model, on the same labelled traffic | Next |
+| 4 | Compare with a simple model | 16 | One table: rules against model, on the same labelled traffic | Done: the rules stay |
 
 ## Release 3: proven on Azure
 

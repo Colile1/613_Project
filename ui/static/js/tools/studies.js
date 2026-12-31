@@ -1,4 +1,4 @@
-// studies.js : Tools > Studies - run the velocity, slow-velocity and amount-rule studies and read results.
+// studies.js : Tools > Studies - run the rule and model studies and read results.
 import { h, icon, clear, card, callout } from '../ui.js';
 import { get } from '../api.js';
 import { markdown } from '../markdown.js';
@@ -7,6 +7,7 @@ import { startTask } from '../runner_view.js';
 const ABOUT = {
   velocity: ['Velocity rule study', 'Measures noise and card-testing detection for each candidate velocity configuration over three seeds (about 30 s).', 'docs/decisions/velocity_rule.md'],
   slow_velocity: ['Slow card testing study', 'Compares second velocity windows for query 7 on attacks spread over minutes, over three seeds (under a minute).', 'docs/decisions/slow_velocity_rule.md'],
+  model: ['Rules against a simple model', 'Trains a logistic regression and compares it with the three rules on other seeds (under a minute).', 'docs/decisions/model_comparison.md'],
   amount: ['Amount rule study', 'Compares the card, rolling-category and pre-aggregated category baselines for query 5 over three seeds (about 30 s).', 'docs/decisions/velocity_rule.md section 6'],
 };
 

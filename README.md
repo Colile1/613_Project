@@ -57,13 +57,15 @@ The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, 
 
 **Pay for the slow attacks, and say what they cost.** The Fraud Lab showed that payments a minute apart got past the first rule, which caught 69% of slow attacks. A second window of 10 minutes brings that to 98%, and raises false alerts from 0.12% to 0.55% of normal payments. A rule that counts only small payments scored better and was rejected, because the simulator makes almost no small normal payments, so the test could not show its real cost. [Decision record](docs/decisions/slow_velocity_rule.md)
 
+**Keep rules, not a model.** A logistic regression with the same inputs caught fewer slow attacks (89% against 98%) for a similar number of false alerts. Given one more input it looked almost perfect, because it had learned a quirk of the simulator: small payments are always fraud there. That result was rejected. [Decision record](docs/decisions/model_comparison.md)
+
 **Remove re-sent payments once, up front.** Clients re-send a payment when a reply is lost. One shared step drops the copy, so no window, total or rule counts it twice.
 
 All of these figures come from simulated fraud with known labels, over three random seeds. They describe the rules, not performance on real card data.
 
 ## What I would build next
 
-A comparison with a simple model, one recorded Azure run with real latency and cost, and a test on public card data. The full ranked list is in [improvements](docs/improvements.md).
+One recorded Azure run with real latency and cost, a test on public card data, and alerts an analyst can mark as fraud or not. The full ranked list is in [improvements](docs/improvements.md).
 
 ## Run it yourself
 

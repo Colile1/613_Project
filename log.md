@@ -216,3 +216,13 @@
 **Why:** The project could only be seen by someone who installed it. Azure cannot stay on for free, and a public Python server would sleep when idle and expose endpoints that start processes.
 
 **Impact:** Two faults in the local app were found and fixed. Any website open in the same browser could call the local API, including the Azure delete action; requests from other sites now get 403 (`ui/server/origin.py`). The server also queued only 5 connections while the page loads about 45 files, which could leave it blank (`ui/server/http_server.py`). The Fraud Lab also showed that payments spaced a minute apart get past the velocity rule; this is recorded in `docs/improvements.md`.
+
+---
+
+## [2026-12-31] Better detection: duplicates, slow attacks, model comparison
+
+**What was done:** Made re-sent events exact copies in `simulator/producer.py` and `ui/etl/generator.py`. Added a shared `Payments` step to `asa/query.sql` that drops a repeated `transaction_id`, and query 7, a second velocity rule (more than 6 payments in 10 minutes). Added labelled slow attacks to the local traffic, two new studies (`slow_velocity_study.py`, `model_study.py`) with decision records, and tests for each. All studies now run their seeds in parallel.
+
+**Why:** The Fraud Lab showed that payments a minute apart got past the velocity rule, and every query counted a re-sent payment twice.
+
+**Impact:** The velocity rules together catch 98% of simulated slow attacks, up from 69%. False alerts rise from 0.12% to 0.55% of normal payments, inside the 1% target. A logistic regression did not beat the rules on the same inputs. The new SQL has not been run on Azure yet.

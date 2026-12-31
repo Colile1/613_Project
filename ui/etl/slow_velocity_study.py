@@ -29,19 +29,24 @@ CANDIDATES = [(420, 5, None), (420, 6, None), (600, 6, None), (600, 7, None), (9
 CHOSEN = (600, 6, None)
 
 
-# Pure function: ids of the payments that make a rule fire.
-def firing(payments, rule):
-    window_s, limit, max_amount = rule
-    size, fired = timedelta(seconds=window_s), set()
-    for evs in by_card([e for e in payments if max_amount is None or e["amount"] <= max_amount]).values():
+# Pure function: {payment id(): payments by the same card in the window that ends at it}.
+def window_sizes(payments, window_s):
+    size, sizes = timedelta(seconds=window_s), {}
+    for evs in by_card(payments).values():
         window = deque()
         for ev in evs:
             window.append(ev)
             while ev["_ts"] - window[0]["_ts"] >= size:
                 window.popleft()
-            if len(window) > limit:
-                fired.add(id(ev))
-    return fired
+            sizes[id(ev)] = len(window)
+    return sizes
+
+
+# Pure function: ids of the payments that make a rule fire.
+def firing(payments, rule):
+    window_s, limit, max_amount = rule
+    counted = [e for e in payments if max_amount is None or e["amount"] <= max_amount]
+    return {key for key, n in window_sizes(counted, window_s).items() if n > limit}
 
 
 # Pure function: ids of normal payments on a card with no attack payment in the longest window before them.
@@ -64,8 +69,8 @@ def score(payments, fired, normal, slow):
     return len(fired & normal), len(normal), len(caught), len(slow)
 
 
-# Runs one seed; returns {rule: (score alone, score together with the 5-minute rule)}.
-def run(seed, folder):
+# Simulates one seed of labelled traffic and returns its payments.
+def simulate(seed, folder):
     db = Database(Path(folder) / f"slow-{seed}.db")
     try:
         s = PipelineSession(db)
@@ -73,17 +78,22 @@ def run(seed, folder):
         s.reset(seed)
         s.clock = START
         s.advance(SECONDS)
-        payments = transform.payments(transform.apply_time_policy(s.events, s.policy))
-        normal = normal_payments(payments)
-        slow = {a for a, kind in evaluation.ended_attacks(payments).items() if kind == "slow"}
-        fast = firing(payments, FAST_RULE)
-        out = {FAST_RULE: (score(payments, fast, normal, slow),) * 2}
-        for rule in CANDIDATES:
-            fired = firing(payments, rule)
-            out[rule] = (score(payments, fired, normal, slow), score(payments, fired | fast, normal, slow))
-        return out
+        return transform.payments(transform.apply_time_policy(s.events, s.policy))
     finally:
         db.close()
+
+
+# Runs one seed; returns {rule: (score alone, score together with the 5-minute rule)}.
+def run(seed, folder):
+    payments = simulate(seed, folder)
+    normal = normal_payments(payments)
+    slow = {a for a, kind in evaluation.ended_attacks(payments).items() if kind == "slow"}
+    fast = firing(payments, FAST_RULE)
+    out = {FAST_RULE: (score(payments, fast, normal, slow),) * 2}
+    for rule in CANDIDATES:
+        fired = firing(payments, rule)
+        out[rule] = (score(payments, fired, normal, slow), score(payments, fired | fast, normal, slow))
+    return out
 
 
 # Pure function: one Markdown table row, summed over the seeds.
