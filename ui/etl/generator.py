@@ -18,6 +18,8 @@ CARDS = [row["card_id"] for row in json.loads(REFERENCE_PATH.read_text(encoding=
 MERCHANTS = [f"MERCH-{i:03d}" for i in range(1, 21)]
 MALFORMED_KINDS = ["transaction_id", "card_id", "amount", "merchant_category"]
 ONE_SECOND = timedelta(seconds=1)
+RECENT_EVENTS = 200                                       # pool a re-send is picked from, as in producer.py
+PIPELINE_KEYS = {"_ts", "_offset", "_adjusted", "_partition"}   # added after generation, never copied
 
 DEFAULT_CONFIG = {
     "rate": 10.0,           # baseline events/sec (producer.BASELINE_RATE)
@@ -73,7 +75,7 @@ def corrupt(body, rng):
 
 
 # Pure function: builds one event body plus audit metadata (keys start with _).
-def build_event(cfg, rng, now, seq, duplicate_of=None):
+def build_event(cfg, rng, now, seq):
     event_time, timing = pick_event_time(cfg, rng, now)
     city = rng.choice(CITIES)
     amount = sample_amount(cfg, rng)
@@ -81,7 +83,7 @@ def build_event(cfg, rng, now, seq, duplicate_of=None):
     if fraud:
         amount = min(amount * rng.uniform(8, 25), cfg["amount_max"])
     body = {
-        "transaction_id": duplicate_of or str(uuid.UUID(int=rng.getrandbits(128), version=4)),
+        "transaction_id": str(uuid.UUID(int=rng.getrandbits(128), version=4)),
         "card_id": rng.choice(CARDS),
         "merchant_id": rng.choice(MERCHANTS),
         "merchant_category": rng.choice(MERCHANT_CATEGORIES),
@@ -94,7 +96,7 @@ def build_event(cfg, rng, now, seq, duplicate_of=None):
         },
         "event_time": iso(event_time),
         "ingestion_time": iso(now),
-        "is_duplicate": duplicate_of is not None,
+        "is_duplicate": False,
         "sequence_number": seq,
     }
     malformed = corrupt(body, rng) if rng.random() < cfg["malformed_prob"] else None
@@ -104,21 +106,31 @@ def build_event(cfg, rng, now, seq, duplicate_of=None):
     return body
 
 
+# Pure function: the same event sent again, as a client does after a lost reply.
+# Everything the payment says is identical, including event_time and any broken
+# field; only the arrival time, the sequence number and the flag differ.
+def resend(original, now, seq):
+    body = {k: v for k, v in original.items() if k not in PIPELINE_KEYS}
+    body.update(location=dict(original["location"]), ingestion_time=iso(now), is_duplicate=True, sequence_number=seq)
+    return body
+
+
 # Pure function: generates every event arriving in simulated second [start, start+1s).
-def generate_second(cfg, rng, start, elapsed, seq, recent_ids, burst_now=False):
+# `recent` holds the last events that can be sent again; it is updated in place.
+def generate_second(cfg, rng, start, elapsed, seq, recent, burst_now=False):
     first_seq = seq
     burst = is_burst(cfg, elapsed, burst_now)
     rate = cfg["rate"] * (cfg["burst_multiplier"] if burst else 1)
     events, offset = [], rng.expovariate(rate)
     while offset < 1.0:
         now = start + timedelta(seconds=offset)
-        dup = rng.choice(recent_ids) if recent_ids and rng.random() < cfg["duplicate_prob"] else None
+        original = rng.choice(recent) if recent and rng.random() < cfg["duplicate_prob"] else None
         seq += 1
-        ev = build_event(cfg, rng, now, seq, dup)
+        ev = resend(original, now, seq) if original else build_event(cfg, rng, now, seq)
         ev["_burst"] = burst
-        if dup is None and ev["transaction_id"]:
-            recent_ids.append(ev["transaction_id"])
-            del recent_ids[:-200]
+        if original is None and ev["transaction_id"]:
+            recent.append(ev)
+            del recent[:-RECENT_EVENTS]
         events.append(ev)
         offset += rng.expovariate(rate)
     if rng.random() < cfg["attack_prob"]:

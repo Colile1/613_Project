@@ -8,7 +8,7 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 
 | # | Improvement | Why it matters | Status |
 |---|---|---|---|
-| 1 | Host it live, for free, with no login | A working link is judged first. Azure costs about $0.32 for every hour it runs, so it cannot stay on | Done: runs in the browser, ready for GitHub Pages |
+| 1 | Host it live, for free, with no login | A working link is judged first. Azure costs about $0.32 for every hour it runs, so it cannot stay on | Done: runs in the browser, hosted on GitHub Pages |
 | 2 | Block cross-site requests to the local app | Any website open in the same browser could call the local API, including "delete all Azure resources" | Done: `ui/server/origin.py` |
 | 3 | Separate safe endpoints from dangerous ones | A public version must not start processes, write files or read settings | Done: `ui/server/routes.py`, every local route tested |
 | 4 | Replace the README | It was the lecturer's assignment brief, so a visitor could not tell what was built | Done: case study; brief moved to `docs/assignment_brief.md` |
@@ -21,16 +21,16 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 6 | Let visitors attack the pipeline | Turns a dashboard to look at into something to do, and explains the rules | Done: Fraud Lab |
 | 7 | Measure the rules | "It detects fraud" means little without recall, precision and false alerts | Done: Analytics, Detection quality |
 | 8 | Automated tests | There were none. The windows and thresholds are where mistakes hide | Done: unit tests plus browser journeys |
-| 9 | CI that deploys only what passes | Shows professional practice and stops a broken demo from going live | Done: `.github/workflows/ci.yml`; first run happens on push |
+| 9 | CI that deploys only what passes | Shows professional practice and stops a broken demo from going live | Done: `.github/workflows/ci.yml`; runs on every push |
 | 10 | Reliable page load | The server queued 5 connections while the page needs about 45 files, so it could load blank | Done: `ui/server/http_server.py` |
 | 11 | Licence | Without one, nobody may legally reuse the code | Done: MIT |
 
 ## Priority 3: next steps
 
-| # | Improvement | Why it matters | Effort |
+| # | Improvement | Why it matters | Effort or status |
 |---|---|---|---|
 | 12 | Catch slow card testing | Payments spaced a minute apart get past the velocity rule, as the Fraud Lab shows. Add a longer second window and measure its false alerts | Medium |
-| 13 | Make duplicates real duplicates | A "duplicate" reuses the transaction id but gets a new card and amount, in both the simulator and the local engine. A true re-send is identical. Fixing it means re-running both studies | Small |
+| 13 | Make duplicates real duplicates | A "duplicate" reuses the transaction id but gets a new card and amount, in both the simulator and the local engine. A true re-send is identical. Fixing it means re-running both studies | Done: re-sends are exact copies, both studies re-run |
 | 14 | Remove duplicates in the pipeline | Duplicates are counted twice in spend and in the velocity rule | Medium |
 | 15 | Run the Azure version once, end to end | The Azure code has not been proven by a full run. One recorded run gives real latency and cost figures | Medium, uses credit |
 | 16 | Compare the rules with a simple model | Shows whether machine learning earns its complexity here | Medium |

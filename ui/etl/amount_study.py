@@ -8,6 +8,7 @@
 
 import tempfile
 from collections import deque
+from concurrent.futures import ProcessPoolExecutor
 from datetime import timedelta
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +21,7 @@ OUT = Path(__file__).resolve().parents[2] / "docs" / "decisions" / "amount_rule_
 SEEDS = [11, 42, 99]
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 ALL_CARDS = list(generator.CARDS)
+WORKERS = 3        # every run is independent; each needs about 150 MB
 
 
 # Pure function: average rows a rolling self-join compares each payment with.
@@ -100,9 +102,10 @@ def display_results(markdown):
 
 def main():
     table_rows = []
-    with tempfile.TemporaryDirectory() as folder:
-        for cards in (50, 5000):
-            table_rows += rows_for(cards, [run(cards, seed, folder) for seed in SEEDS])
+    with tempfile.TemporaryDirectory() as folder, ProcessPoolExecutor(WORKERS) as pool:
+        jobs = {cards: [pool.submit(run, cards, seed, folder) for seed in SEEDS] for cards in (50, 5000)}
+        for cards, group in jobs.items():
+            table_rows += rows_for(cards, [job.result() for job in group])
     display_results(to_markdown(table_rows))
 
 

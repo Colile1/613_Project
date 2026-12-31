@@ -24,7 +24,7 @@ def to_state(s):
     return {
         "config": s.config, "policy": s.policy, "clock": s.clock.isoformat(),
         "seq": s.seq, "elapsed": s.elapsed, "rng": encode_rng(s.rng.getstate()),
-        "recent_ids": s.recent_ids, "burst_until": s.burst_until,
+        "recent_ids": [ev["transaction_id"] for ev in s.recent], "burst_until": s.burst_until,
         "speed": s.speed, "running": s.running,
     }
 
@@ -36,14 +36,21 @@ def merged(defaults, saved):
     return out
 
 
-# Applies a saved state to a freshly reset session object.
-def apply_state(s, state):
+# Pure function: the stored events a re-send may copy, found again by transaction id.
+def find_recent(events, ids):
+    wanted = set(ids)
+    originals = {ev["transaction_id"]: ev for ev in events if ev["transaction_id"] in wanted and not ev["is_duplicate"]}
+    return [originals[i] for i in ids if i in originals]
+
+
+# Applies a saved state and its stored events to a freshly reset session object.
+def apply_state(s, state, events=()):
     s.config = merged(generator.DEFAULT_CONFIG, state.get("config"))
     s.policy = merged(transform.DEFAULT_POLICY, state.get("policy"))
     if "clock" in state:
         s.clock = datetime.fromisoformat(state["clock"])
         s.seq, s.elapsed = state["seq"], state["elapsed"]
-        s.recent_ids = list(state.get("recent_ids", []))
+        s.recent = find_recent(events, state.get("recent_ids", []))
         s.burst_until = state.get("burst_until", -1)
         s.speed = state.get("speed", 10)
     if state.get("rng"):

@@ -31,7 +31,7 @@ class SessionStoreMixin:
         events = repo.load_events(self.db, sid)
         with self.lock:
             self.fresh()
-            codec.apply_state(self, row["state"])
+            codec.apply_state(self, row["state"], events)
             self.session_id, self.session_name = sid, row["name"]
             self.events = events
             self.was_running = bool(row["state"].get("running"))

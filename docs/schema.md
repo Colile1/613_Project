@@ -37,7 +37,7 @@ Each message sent by the Python simulator represents a single card payment attem
 | `location.lng` | number | Longitude with ±0.05° jitter. |
 | `event_time` | string (ISO8601) | **Event time** — when the transaction occurred. Used by ASA `TIMESTAMP BY`. May be in the past for out-of-order/late events. |
 | `ingestion_time` | string (ISO8601) | **Processing time** — when the event was sent to Event Hubs. Always close to wall-clock. |
-| `is_duplicate` | boolean | `true` if this is an intentional re-send of an existing `transaction_id`. |
+| `is_duplicate` | boolean | `true` if this is a re-send: an identical copy of an earlier event, with only `ingestion_time`, `sequence_number` and this flag changed. |
 | `sequence_number` | integer | Monotonically increasing counter from the simulator. Used to verify ordering. |
 
 ### Event-Time vs Processing-Time

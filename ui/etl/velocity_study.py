@@ -7,6 +7,7 @@
 # Run from the project root:  python -m ui.etl.velocity_study
 
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean
@@ -19,6 +20,7 @@ OUT = Path(__file__).resolve().parents[2] / "docs" / "decisions" / "velocity_stu
 SEEDS = [11, 42, 99]
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 ALL_CARDS = list(generator.CARDS)
+WORKERS = 3        # every run is independent; each needs about 150 MB
 
 # (option, label, cards, events/s, simulated seconds, window s, threshold)
 SCENARIOS = [
@@ -33,7 +35,7 @@ SCENARIOS = [
 # Runs one configuration and returns the rule's score plus traffic facts.
 def run(cards, rate, seconds, window_s, rule, seed, folder):
     generator.CARDS[:] = ALL_CARDS[:cards]
-    db = Database(Path(folder) / f"study-{cards}-{rate}-{seed}.db")
+    db = Database(Path(folder) / f"study-{cards}-{rate}-{window_s}-{seed}.db")
     try:
         s = PipelineSession(db)
         s.update("config", {"rate": rate})
@@ -87,11 +89,9 @@ def display_results(markdown):
 
 
 def main():
-    rows = []
-    with tempfile.TemporaryDirectory() as folder:
-        for scenario in SCENARIOS:
-            _, _, cards, rate, seconds, window_s, rule = scenario
-            rows.append(summarise(scenario, [run(cards, rate, seconds, window_s, rule, seed, folder) for seed in SEEDS]))
+    with tempfile.TemporaryDirectory() as folder, ProcessPoolExecutor(WORKERS) as pool:
+        jobs = [[pool.submit(run, *scenario[2:], seed, folder) for seed in SEEDS] for scenario in SCENARIOS]
+        rows = [summarise(scenario, [job.result() for job in group]) for scenario, group in zip(SCENARIOS, jobs)]
     display_results(to_markdown(rows))
 
 

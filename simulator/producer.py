@@ -4,7 +4,7 @@ Credit Card Transaction Fraud Monitoring — Event Simulator
 Sends realistic transaction events to Azure Event Hubs, simulating:
   - Variable throughput (Poisson-distributed inter-arrival times)
   - Burst traffic (5× rate for 30s every ~5 min)
-  - Duplicate events (2% re-send with same transaction_id)
+  - Duplicate events (2% re-send of an identical recent event)
   - Out-of-order events (5% arrive with event_time 30–120s in the past)
   - Late-arriving events (1% arrive with event_time >5 min in the past)
   - Malformed events (1% have one broken field, to exercise the dead-letter path)
@@ -102,14 +102,8 @@ def iso(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
-def build_event(force_duplicate: str | None = None) -> TransactionEvent:
-    """
-    Build a single TransactionEvent, applying anomaly simulation rules.
-    force_duplicate: if set, re-use this transaction_id (duplicate scenario).
-    """
-    is_dup = force_duplicate is not None
-    tx_id = force_duplicate if is_dup else str(uuid.uuid4())
-
+def build_event() -> TransactionEvent:
+    """Build a single TransactionEvent, applying anomaly simulation rules."""
     now = now_utc()
     r = random.random()
 
@@ -137,7 +131,7 @@ def build_event(force_duplicate: str | None = None) -> TransactionEvent:
     )
 
     return TransactionEvent(
-        transaction_id=tx_id,
+        transaction_id=str(uuid.uuid4()),
         card_id=random.choice(CARDS),
         merchant_id=random.choice(MERCHANTS),
         merchant_category=random.choice(MERCHANT_CATEGORIES),
@@ -146,7 +140,7 @@ def build_event(force_duplicate: str | None = None) -> TransactionEvent:
         location=location,
         event_time=iso(event_time),
         ingestion_time=iso(now),
-        is_duplicate=is_dup,
+        is_duplicate=False,
         sequence_number=next_seq(),
         _out_of_order=out_of_order,
         _late_arrival=late_arrival,
@@ -160,25 +154,19 @@ def corrupt_body(body: dict) -> str:
     return field
 
 
+def resend(body: dict) -> dict:
+    """The same event sent again, as a client does after a lost reply. Only the arrival time,
+    the sequence number and the flag differ; event_time and any broken field stay the same."""
+    return {**body, "ingestion_time": iso(now_utc()), "is_duplicate": True, "sequence_number": next_seq()}
+
+
 # ── Sending ──────────────────────────────────────────────────────────────────
 
-def send_batch(client: EventHubProducerClient, events: list[TransactionEvent],
-               malformed_prob: float = MALFORMED_PROB) -> None:
-    """Send a list of events, each partitioned by card_id."""
-    # Group by card_id so we can send with the correct partition key
-    by_card: dict[str, list[TransactionEvent]] = {}
-    for ev in events:
-        by_card.setdefault(ev.card_id, []).append(ev)
-
-    for card_id, card_events in by_card.items():
-        batch = client.create_batch(partition_key=card_id)
-        for ev in card_events:
-            payload = ev.to_event_hub_body()
-            if random.random() < malformed_prob:
-                corrupt_body(payload)
-            body = json.dumps(payload).encode("utf-8")
-            batch.add(EventData(body))
-        client.send_batch(batch)
+def send(client: EventHubProducerClient, card_id: str, body: dict) -> None:
+    """Send one event, partitioned by the card it was made with."""
+    batch = client.create_batch(partition_key=card_id)
+    batch.add(EventData(json.dumps(body).encode("utf-8")))
+    client.send_batch(batch)
 
 
 # ── Main loop ─────────────────────────────────────────────────────────────────
@@ -198,7 +186,7 @@ def run(burst_immediately: bool = False, duration_sec: int | None = None,
     burst_start = 0.0
     # First scheduled burst comes after one full interval; --burst starts one now.
     last_burst_trigger = start_time - BURST_INTERVAL_SEC if burst_immediately else start_time
-    recent_tx_ids: list[str] = []  # pool for duplicate re-sends
+    recent: list[tuple[str, dict]] = []  # (card_id, body) pool for duplicate re-sends
 
     stats_interval = 10  # log stats every N seconds
     last_stats = time.monotonic()
@@ -230,15 +218,20 @@ def run(burst_immediately: bool = False, duration_sec: int | None = None,
 
                 # Build one event per "tick"
                 r = random.random()
-                if r < DUPLICATE_PROB and recent_tx_ids:
-                    ev = build_event(force_duplicate=random.choice(recent_tx_ids))
+                if r < DUPLICATE_PROB and recent:
+                    card_id, original = random.choice(recent)
+                    body = resend(original)
                 else:
                     ev = build_event()
-                    recent_tx_ids.append(ev.transaction_id)
-                    if len(recent_tx_ids) > 200:
-                        recent_tx_ids.pop(0)
+                    card_id, body = ev.card_id, ev.to_event_hub_body()
+                    if random.random() < malformed_prob:
+                        corrupt_body(body)
+                    if body["transaction_id"]:
+                        recent.append((card_id, body))
+                        if len(recent) > 200:
+                            recent.pop(0)
 
-                send_batch(client, [ev], malformed_prob)
+                send(client, card_id, body)
                 sent_total += 1
                 sent_since_stats += 1
 

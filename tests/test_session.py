@@ -37,3 +37,22 @@ def test_session_stops_at_its_event_limit(ctx):
 def test_every_event_is_either_valid_or_dead_lettered(ctx):
     events, result = ctx.session.result()
     assert result["valid_count"] + len(result["collections"]["dead_letter"]) == len(events)
+
+RESEND_CHANGES = {"ingestion_time", "is_duplicate", "sequence_number"}
+
+
+def test_a_resent_event_is_identical_apart_from_its_arrival(ctx):
+    first = {e["transaction_id"]: e for e in ctx.session.events if not e["is_duplicate"]}
+    copies = [e for e in ctx.session.events if e["is_duplicate"]]
+    assert len(copies) > 10
+    for copy in copies:
+        original = first[copy["transaction_id"]]
+        assert {k for k in copy if copy[k] != original.get(k)} - {"_ts", "_offset", "_adjusted", "_burst", "_partition"} <= RESEND_CHANGES
+        assert copy["ingestion_time"] > original["ingestion_time"]
+
+
+def test_events_can_be_resent_after_the_pipeline_has_read_them(ctx):
+    ctx.session.result()          # adds derived fields to the events a re-send copies from
+    ctx.session.update("config", {"duplicate_prob": 0.2})
+    ctx.session.advance(20)
+    assert sum(e["is_duplicate"] for e in ctx.session.events[-150:]) > 5

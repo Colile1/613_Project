@@ -121,4 +121,19 @@ This was decided in two steps on 2026-10-15. First, the baseline moved from the 
 
 - The attack model (8-15 payments within one second) is an assumption. Slower card testing, for example one payment every 30 seconds, would need its own study. The Threshold explorer and `velocity_study.py` make that a quick experiment.
 - All figures come from the local mirror of the Stream Analytics query, not from Azure. Once the job runs on Azure, compare the share of VELOCITY alerts in `fraud_alerts` against the expected 0.1-0.2% of transactions.
-- To re-run the evidence: `python -m ui.etl.velocity_study` (about 30 seconds). To explore interactively: Control Centre > Transform > Threshold explorer.
+- To re-run the evidence: `python -m ui.etl.velocity_study` (under a minute). To explore interactively: Control Centre > Transform > Threshold explorer.
+
+## 8. Re-checks
+
+The figures in sections 4 to 6 are from the original run on 2026-10-15. The two results files always hold the latest run.
+
+**2026-12-31, duplicates became exact re-sends.** The simulator used to give a "duplicate" a new card and amount, so it was really a new payment with a reused id. A duplicate is now an identical copy that arrives later, in `simulator/producer.py` and `ui/etl/generator.py`. Both studies were re-run on the corrected traffic. Both decisions stand:
+
+| Rule at 5 000 cards | Original run | Corrected duplicates |
+|---|---|---|
+| Velocity: noise | 0.14% | 0.21% |
+| Velocity: attacks caught | 100% | 100% |
+| High amount: spikes caught | 97% | 99% |
+| High amount: false alerts | 0.07% | 0.07% |
+
+Velocity noise rose because a re-sent payment now lands on the same card and is counted twice.
