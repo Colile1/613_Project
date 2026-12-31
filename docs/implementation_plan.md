@@ -14,7 +14,7 @@ Item numbers refer to `improvements.md`. Each step leaves the app working.
 | 6 | Detection quality | 7 | The scorecard's alert counts equal the warehouse's alert counts | Done |
 | 7 | Tests, build script, CI | 8, 9, 10 | All tests pass locally; breaking a rule on purpose makes them fail | Done |
 | 8 | README, journeys, decision record, licence | 4, 11 | A stranger can say what it is within two minutes | Done |
-| 9 | Go live | 1 | The journeys pass against the public address | Needs a push, see below |
+| 9 | Go live | 1 | The journeys pass against the public address | Done, except step 5 below |
 
 ### Step 9: go live
 
