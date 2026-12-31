@@ -1,7 +1,7 @@
 // worker.js : runs the Python pipeline off the main thread (in-browser edition).
 // Messages in:  {type:'boot', engineUrl} | {type:'call', id, method, path, payload} | {type:'visible', visible}
 // Messages out: {type:'progress', step} | {type:'ready', firstVisit} | {type:'reply', id, json} | {type:'failed', message}
-const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+const PYODIDE = new URL('../../runtime/', import.meta.url).href;      // served with the site, see site/runtime.py
 const STORE = '/store', DB_FILE = STORE + '/control_centre.db';
 const TICK_MS = 500, SAVE_MS = 10000;
 

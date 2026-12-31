@@ -4,7 +4,7 @@
 
 A real-time card-fraud detection pipeline that you can try to beat, and a tool that checks a file of your own payments.
 
-**[Open the live demo](https://colile1.github.io/613_Project/)**. No login. It runs entirely in your browser; the first visit downloads about 6 MB.
+**[Open the live demo](https://colile1.github.io/613_Project/)**. No login. It runs entirely in your browser. The first visit downloads about 6 MB; after that it also opens without a connection, and you can install it as an app.
 
 ![Fraud Lab: ten small payments on a stolen card, caught at the sixth](docs/images/fraud-lab.png)
 
@@ -22,7 +22,7 @@ This project streams simulated South African card payments through five stages, 
 
 ## Check your own payments
 
-Load a CSV from a bank, a card machine or a shop. The page finds the columns, applies four rules, and says why each payment was flagged. You mark every alert as fraud or a false alarm, it suggests better limits from those decisions, and you save a report to print or send.
+Load a CSV or Excel file from a bank, a card machine or a shop, or several files at once. The page finds the columns, applies four rules, and says why each payment was flagged. A fifth rule flags payments outside your opening hours, once you set them. You mark every alert as fraud or a false alarm, it suggests better limits from those decisions, and you save a report to print or send.
 
 ![Check payments: eight alerts from a sample shop, with the reason for the first one](docs/images/check-payments.png)
 
@@ -80,7 +80,7 @@ The pipeline figures come from simulated fraud with known labels, over three ran
 
 ## What I would build next
 
-One recorded Azure run with real latency and cost, Excel files as well as CSV in Check payments, and a screen-reader pass over every page. The full ranked list is in [improvements](docs/improvements.md).
+One recorded Azure run with real latency and cost, tests with real bank and card-machine exports in Check payments, and a screen-reader pass over every page. The full ranked list is in [improvements](docs/improvements.md).
 
 ## Run it yourself
 

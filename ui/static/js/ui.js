@@ -124,7 +124,7 @@ export function jsonDialog(title, obj) {
 
 let snackTimer;
 export function snackbar(msg) {
-  document.querySelector('.snackbar')?.remove();
+  document.querySelector('.snackbar:not(.update)')?.remove();
   const s = h('div', { class: 'snackbar', role: 'status' }, msg);
   document.body.append(s);
   clearTimeout(snackTimer);

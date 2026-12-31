@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -61,7 +62,7 @@ def test_errors_are_reported_not_raised(browser):
 
 
 def test_site_is_switched_to_the_browser_edition_and_holds_no_secrets(tmp_path):
-    dist = load_builder().build(tmp_path / "dist")
+    dist = load_builder().build(tmp_path / "dist", with_runtime=False)
     page = (dist / "index.html").read_text(encoding="utf-8")
     assert '<meta name="edition" content="browser">' in page and "Content-Security-Policy" in page
     names = zipfile.ZipFile(dist / "engine.zip").namelist()
@@ -73,3 +74,33 @@ def test_site_is_switched_to_the_browser_edition_and_holds_no_secrets(tmp_path):
 def test_page_uses_relative_links_so_it_works_in_a_subfolder():
     page = (ROOT / "ui" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'href="/' not in page and 'src="/' not in page
+
+
+def test_site_asks_no_other_server_for_anything(tmp_path):
+    dist = load_builder().build(tmp_path / "dist", with_runtime=False)
+    loads = re.compile(r"""(?:src|href)=["']https?:|url\(["']?https?:|(?:import|fetch|Worker)\(["'`]https?:|@import""")
+    for path in [*dist.rglob("*.js"), *dist.rglob("*.css"), dist / "index.html"]:
+        found = [line for line in path.read_text(encoding="utf-8").splitlines() if loads.search(line) and "<a href" not in line]
+        assert not found, f"{path.name}: {found[:1]}"
+
+
+def test_service_worker_lists_every_file_and_changes_with_them(tmp_path):
+    build = load_builder()
+    dist = build.build(tmp_path / "dist", with_runtime=False)
+    first = (dist / "sw.js").read_text(encoding="utf-8")
+    listed = json.loads(re.search(r"const FILES = (\[.*?\]);", first)[1])
+    assert {"./", "index.html", "engine.zip", "js/main.js", "fonts/icons.woff2", "manifest.webmanifest"} <= set(listed)
+    assert all((dist / name).exists() for name in listed) and "__" not in re.sub(r'"[^"]*"', "", first)
+    (dist / "js" / "main.js").write_text("changed", encoding="utf-8")
+    build.write_service_worker(dist)
+    assert re.search("VERSION = '(.*)'", first)[1] != re.search("VERSION = '(.*)'", (dist / "sw.js").read_text(encoding="utf-8"))[1]
+    icons = json.loads((dist / "manifest.webmanifest").read_text(encoding="utf-8"))["icons"]
+    assert all((dist / icon["src"]).exists() for icon in icons)
+
+
+def test_every_icon_in_use_is_in_the_font():
+    static = ROOT / "ui" / "static"
+    listed = set((static / "fonts" / "icons.txt").read_text(encoding="utf-8").split())
+    named = re.compile(r"""\bicon\('([a-z0-9_]+)'|\bicon: '([a-z0-9_]+)'|callout\('([a-z0-9_]+)'|class="icon">([a-z0-9_]+)<""")
+    used = {name for path in [*static.rglob("*.js"), static / "index.html"] for groups in named.findall(path.read_text(encoding="utf-8")) for name in groups if name}
+    assert len(used) > 60 and used <= listed, used - listed

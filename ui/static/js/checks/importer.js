@@ -82,6 +82,7 @@ export function importer(onDone) {
     const go = async () => {
       const r = await send('/api/checks/import', { name: name.value, files, mapping, days_first: order === '' ? null : order === 'day' }, `Checking ${num(found.lines)} lines...`);
       if (!r) return;
+      if (hosted) (await import('../hosted/offline.js')).keepData();
       setPref('checks.columns', Object.fromEntries([...Object.entries(known).filter(([k]) => k !== layout), [layout, mapping]].slice(-10)));
       onDone(r.id);
     };

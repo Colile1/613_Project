@@ -9,10 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-from tests.e2e.steps import START_MS, open_page, shot, visit
-
-PAGES = ["overview", "lab", "checks", "extract", "ingest", "transform", "transform/threshold", "warehouse", "warehouse/model", "query",
-         "analytics/live", "analytics/fraud", "analytics/quality", "analytics/health", "analytics/card", "docs", "guide", "about"]
+from tests.e2e.steps import BROKEN_ICONS, PAGES, START_MS, open_page, shot, visit
 
 
 def run_attack(page, name):
@@ -50,6 +47,7 @@ def test_every_page_opens_without_errors(browser, url):
         text = page.locator("main").inner_text()
         assert not re.search(r"\bundefined\b|\bNaN\b|\[object|works only in the downloaded app", text), f"{name}: {text[:300]}"
         shot(page, "page-" + name.replace("/", "-"))
+        assert page.evaluate(BROKEN_ICONS) == [], name
         if name == "analytics/quality":
             assert "Slow card testing" in text and "none yet" not in text
     assert page.locator("#rail a").count() == 12      # Azure and Tools are local only

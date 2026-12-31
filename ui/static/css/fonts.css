@@ -1,0 +1,4 @@
+/* fonts.css : the fonts, served with the app so it also works offline (see fonts/README.md). */
+@font-face { font-family: "Roboto"; font-weight: 400 700; font-display: swap; src: url("../fonts/roboto.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Mono"; font-weight: 400; font-display: swap; src: url("../fonts/roboto-mono.woff2") format("woff2"); }
+@font-face { font-family: "Material Symbols Rounded"; font-weight: 400; font-display: block; src: url("../fonts/icons.woff2") format("woff2"); }

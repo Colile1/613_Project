@@ -46,11 +46,11 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 |---|---|---|---|
 | 19 | Lift the 20 000-event limit | Every refresh recomputes all windows, which seemed to need a rewrite | Done without one: reading dates took half of the time. The limit is 40 000 now |
 | 20 | Move old commands and coding rules out of the root | Working notes are the first thing a visitor sees in the file list | Done: now in `infra/` and `docs/` |
-| 21 | Host the runtime and fonts with the site | Removes the dependency on jsDelivr and Google Fonts | Small, adds about 13 MB |
+| 21 | Host the runtime and fonts with the site | Removes the dependency on jsDelivr and Google Fonts | Done: the site asks no other server for anything |
 | 27 | Read Excel files in Check payments | Many people have a workbook, not a CSV. A workbook has to work as it is | Done: standard library only |
 | 28 | Check several files together | One month has too little history to say what is usual for a card | Done |
 | 29 | Flag payments outside opening hours | A shop owner knows when nobody should be paying | Done: off until the hours are set |
 | 30 | Review with the keyboard | Working through many alerts with a mouse is slow | Done |
-| 31 | Install the app and use it offline | It proves that files stay on the device, and it works on a bad connection | Medium |
+| 31 | Install the app and use it offline | It proves that files stay on the device, and it works on a bad connection | Done: opens offline after one visit |
 | 22 | Full accessibility audit | Keyboard focus, labels and reduced motion are handled. A screen-reader pass is still needed | Small |
 | 23 | Validate the Azure side in CI | Catches infrastructure and query mistakes without deploying or paying | Done: templates compile, `asa/check_query.py` compares both engines |

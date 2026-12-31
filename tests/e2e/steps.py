@@ -4,6 +4,10 @@ import os
 from pathlib import Path
 
 START_MS = 180000     # the first visit downloads about 6 MB
+PAGES = ["overview", "lab", "checks", "extract", "ingest", "transform", "transform/threshold", "warehouse", "warehouse/model", "query",
+         "analytics/live", "analytics/fraud", "analytics/quality", "analytics/health", "analytics/card", "docs", "guide", "about"]
+# An icon missing from the font shows as its name, which is wider than its box.
+BROKEN_ICONS = "() => [...document.querySelectorAll('.icon')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map(e => e.textContent)"
 
 
 # A page that records everything that goes wrong on it.

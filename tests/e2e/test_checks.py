@@ -28,7 +28,7 @@ def test_sample_is_reviewed_tuned_and_reported_without_a_network(browser, url):
     expect(page.locator(".case-detail h3")).to_be_visible()
     shot(page, "checks-review")
     for i in range(8):
-        text = page.locator(".case-detail").inner_text()
+        text = page.locator(".case-detail:not([inert])").inner_text()      # inert: still showing the previous alert
         fraud = "4 999" in text or "5 minutes" in text or "seconds earlier" in text or "9 payments in 10" in text
         if i == 0:
             page.get_by_label("Note (optional)").fill("Customer did not know this payment")

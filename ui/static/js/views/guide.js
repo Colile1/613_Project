@@ -2,6 +2,8 @@
 import { h, icon, append, card, pageHead, code, callout } from '../ui.js';
 import { hosted } from '../api.js';
 
+const { installButton } = hosted ? await import('../hosted/offline.js') : {};
+
 const P = (...t) => h('p', {}, ...t);
 const B = (t) => h('b', {}, t);
 const section = (iconName, title, ...body) => h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('div', { class: 'row' }, icon(iconName), h('h3', {}, title))), ...body);
@@ -29,7 +31,8 @@ export default {
         hosted ? section('rocket_launch', 'Getting started',
           P('The demo opens with 8 simulated minutes of card traffic, so every page already has data.'),
           P('Start in the ', h('a', { href: '#/lab' }, 'Fraud Lab'), ' and pick an attack. Then press play in the top bar to stream live traffic.'),
-          P('The pipeline runs on your device. Your data is stored in this browser only, and clearing the site data removes it.')) : section('rocket_launch', 'Getting started',
+          P('The pipeline runs on your device. Your data is stored in this browser only, and clearing the site data removes it.'),
+          P('After the first visit it also opens without a connection.'), installButton?.()) : section('rocket_launch', 'Getting started',
           P('From the project root, start the app (Python 3.10+, no extra packages needed):'),
           code('python -m ui\n# options: --port 8613  --no-browser'),
           P('Your browser opens at ', B('http://127.0.0.1:8613'), '. The server only listens on this computer.'),
@@ -79,7 +82,6 @@ export default {
             h('li', {}, B('Almost every event raises a VELOCITY alert: '), 'this session was generated with the old 50-card pool. Start a new session: the simulator now uses 5 000 cards (docs/decisions/velocity_rule.md).'),
             h('li', {}, B('No dead-letter events: '), 'raise "Malformed events" in Extract. On Azure, producer.py sends 1% malformed events by default (--malformed).'),
             hosted ? null : h('li', {}, B('"Start producer" is greyed out: '), 'fill in simulator/.env and install the requirements on the Azure page.'),
-            h('li', {}, B('Icons show as words: '), 'the icon font loads from Google Fonts; connect to the internet once.'),
             hosted ? null : h('li', {}, B('Port already in use: '), h('code', {}, 'python -m ui --port 8700')),
             h('li', {}, B('"Use this query in the builder?": '), 'the query uses WITH, UNION or a sub-query in FROM. Save it as a view and build on top of it, or keep working in SQL.'),
             h('li', {}, B('Query results look old: '), 'queries run on a snapshot; when new events arrive the page says so - press Run again.')))),

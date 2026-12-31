@@ -4,6 +4,8 @@
 # Run from the project root:  python site/build.py   (add --serve to try it)
 
 import argparse
+import hashlib
+import json
 import shutil
 import sys
 import zipfile
@@ -14,6 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import runtime  # noqa: E402
 from ui.integrations.project_files import FILES  # noqa: E402
 from ui.server.http_server import LocalServer  # noqa: E402
 
@@ -21,8 +26,8 @@ DIST = ROOT / "dist"
 SITE_URL = "https://colile1.github.io/613_Project/"
 PACKAGES = ["ui", "ui/etl", "ui/server", "ui/integrations", "ui/storage", "ui/sqlwh", "ui/browser", "ui/screening"]
 DATA = ["simulator/schema.py", "reference_data/card_metadata.json"]
-POLICY = ("default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-          "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'")
+POLICY = ("default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; "
+          "font-src 'self'; manifest-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'")
 FIXED_DATE = (2026, 1, 1, 0, 0, 0)      # same input, same zip
 
 
@@ -38,6 +43,7 @@ def hosted_page(html):
     extra = (f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n'
              f'  <meta property="og:title" content="Can you get a stolen card past this pipeline?">\n'
              f'  <meta property="og:description" content="A live card-fraud detection pipeline that runs in your browser.">\n'
+             f'  <link rel="manifest" href="manifest.webmanifest">\n  <meta name="theme-color" content="#1f5fae">\n'
              f'  <meta property="og:type" content="website">\n  <meta property="og:url" content="{SITE_URL}">\n'
              f'  <meta property="og:image" content="{SITE_URL}preview.png">\n')
     marker = '<meta name="edition" content="local">'
@@ -55,8 +61,19 @@ def write_engine(path):
             archive.writestr(info, (ROOT / name).read_bytes())
 
 
-# Output logic: writes the whole site and returns its folder.
-def build(dist=DIST):
+# Output logic: writes sw.js with every file of the site and a version that changes when any of them does.
+def write_service_worker(dist):
+    names = sorted(p.relative_to(dist).as_posix() for p in dist.rglob("*") if p.is_file() and p.name not in (".nojekyll", "preview.png"))
+    digest = hashlib.sha256()
+    for name in names:
+        digest.update(name.encode() + (dist / name).read_bytes())
+    script = (ROOT / "site" / "service-worker.js").read_text(encoding="utf-8")
+    files = json.dumps(["./"] + names)
+    (dist / "sw.js").write_text(script.replace("__VERSION__", digest.hexdigest()[:16]).replace("__FILES__", files), encoding="utf-8")
+
+
+# Output logic: writes the whole site and returns its folder. Tests skip the runtime, which needs a download.
+def build(dist=DIST, with_runtime=True):
     if dist.exists():
         shutil.rmtree(dist)
     shutil.copytree(ROOT / "ui" / "static", dist)
@@ -68,12 +85,17 @@ def build(dist=DIST):
         shutil.copy(preview, dist / "preview.png")
     (dist / ".nojekyll").touch()
     write_engine(dist / "engine.zip")
+    shutil.copy(ROOT / "site" / "manifest.webmanifest", dist)
+    if with_runtime:
+        runtime.install(dist / "runtime")
+    write_service_worker(dist)
     return dist
 
 
 # Output logic: serves the built site on this computer.
 def serve(dist, port):
     SimpleHTTPRequestHandler.log_message = lambda *args: None
+    SimpleHTTPRequestHandler.extensions_map.update({".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm"})
     print(f"Serving http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
     LocalServer(("127.0.0.1", port), partial(SimpleHTTPRequestHandler, directory=str(dist))).serve_forever()
 
