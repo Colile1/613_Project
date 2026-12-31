@@ -1,4 +1,4 @@
-# reader.py : turns the text of a CSV file into columns and rows
+# reader.py : turns a file into columns and rows
 # Works out the separator, skips the lines some banks put above the table, and
 # copes with files that have no header.
 
@@ -50,26 +50,25 @@ def looks_like_data(cells):
     return any(parse_moment(c) or parse_amount(c) is not None for c in cells)
 
 
-# Pure function: {"columns", "rows": [(line, cells)], "separator"} of a CSV text.
+# Pure function: {"columns", "rows"} from [(line, cells)]: finds the header and gives every row the same width.
+def shape(rows):
+    width = usual_width(rows)
+    if width < 2:
+        raise FileProblem("No table was found. The file needs at least a date column and an amount column.")
+    start = next(i for i, (_, cells) in enumerate(rows) if len(cells) == width)
+    headless = looks_like_data(rows[start][1])
+    names = [f"Column {i + 1}" if headless or not name else name for i, name in enumerate(rows[start][1])]
+    body = rows[start if headless else start + 1:]
+    if not body:
+        raise FileProblem("The file has column names but no payments under them.")
+    return {"columns": names, "rows": [(line, (cells + [""] * width)[:width]) for line, cells in body]}
+
+
+# Pure function: the table in a CSV text.
 def read_table(text):
-    if text.startswith("PK\x03\x04"):
-        raise FileProblem("This is an Excel workbook. Open it in Excel, choose Save As, pick CSV, and load that file.")
     text = text.lstrip("\ufeff").replace("\x00", "")
     first, _, rest = text.partition("\n")
     named = first.strip().lower()
     if named.startswith("sep=") and len(named) == 5:
-        separator, rows = named[-1], split(rest, named[-1])
-        rows = [(line + 1, cells) for line, cells in rows]
-    else:
-        separator = find_separator(text)
-        rows = split(text, separator)
-    width = usual_width(rows)
-    if width < 2:
-        raise FileProblem("No table was found. The file needs at least a date column and an amount column, separated by commas, semicolons or tabs.")
-    start = next(i for i, (_, cells) in enumerate(rows) if len(cells) == width)
-    names = [f"Column {i + 1}" for i in range(width)] if looks_like_data(rows[start][1]) else \
-        [name or f"Column {i + 1}" for i, name in enumerate(rows[start][1])]
-    body = rows[start:] if looks_like_data(rows[start][1]) else rows[start + 1:]
-    if not body:
-        raise FileProblem("The file has column names but no payments under them.")
-    return {"columns": names, "rows": [(line, (cells + [""] * width)[:width]) for line, cells in body], "separator": separator}
+        return shape([(line + 1, cells) for line, cells in split(rest, named[-1])])
+    return shape(split(text, find_separator(text)))

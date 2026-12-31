@@ -13,10 +13,11 @@ from datetime import datetime, timedelta
 FAST_S, SLOW_S, REPEAT_S = 300, 600, 600
 CARD_HISTORY, SHARED_HISTORY = (5, 50), (20, 200)      # (payments needed, payments remembered)
 RULES = {"fast": "Many payments in 5 minutes", "slow": "Many payments in 10 minutes",
-         "amount": "Unusually large amount", "repeat": "Same payment twice"}
+         "amount": "Unusually large amount", "repeat": "Same payment twice", "hours": "Outside opening hours"}
 DEFAULTS = {"fast_on": True, "fast_limit": 5, "slow_on": True, "slow_limit": 6,
-            "amount_on": True, "amount_limit": 8.0, "amount_floor": 0.0, "repeat_on": True}
-LIMITS = {"fast_limit": (1, 1000), "slow_limit": (1, 1000), "amount_limit": (1.1, 1000), "amount_floor": (0, 1e9)}
+            "amount_on": True, "amount_limit": 8.0, "amount_floor": 0.0, "repeat_on": True,
+            "hours_on": False, "open_from": 7, "open_to": 20}
+LIMITS = {"fast_limit": (1, 1000), "slow_limit": (1, 1000), "amount_limit": (1.1, 1000), "amount_floor": (0, 1e9), "open_from": (0, 24), "open_to": (0, 24)}
 LARGE_SHARE = 0.02      # only the largest 2% of the amounts in a file can be unusual (docs/decisions/file_rules.md)
 
 
@@ -110,6 +111,12 @@ def clean_settings(values, base=None):
     return out
 
 
+# Pure function: is this hour outside opening hours? Hours may run past midnight (18 to 2).
+def is_closed(hour, settings):
+    start, end = settings["open_from"], settings["open_to"]
+    return not start <= hour < end if start <= end else end <= hour < start
+
+
 # Pure function: {payment index: [rules that fired]}, only for flagged payments.
 def flags(payments, measured, settings):
     out = defaultdict(list)
@@ -126,4 +133,8 @@ def flags(payments, measured, settings):
         for i, before in enumerate(measured["repeat"]):
             if before is not None:
                 out[i].append("repeat")
+    if settings["hours_on"] and measured["has_time"]:
+        for i, moment in enumerate(measured["moments"]):
+            if is_closed(moment.hour, settings):
+                out[i].append("hours")
     return dict(out)

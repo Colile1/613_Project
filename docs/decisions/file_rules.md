@@ -17,6 +17,8 @@ Which rules and limits should check a CSV that somebody loads, when nothing is k
 
 "Usual" is the middle amount of earlier payments: of the card, or of the category, whichever is higher. So an amount is flagged only when it is unusual for this customer and for this kind of purchase. Every limit can be changed on the page.
 
+A fifth rule, payments outside opening hours, is off until the user sets the hours. In the Sparkov data 86% of the fraud happens between 22:00 and 04:00, against 23% of honest payments, so switching it on by default would have made the scores look better. That is how its authors wrote their simulator, not a fact about shops.
+
 ## Why not the live pipeline's amount rule
 
 It compares a payment with the last 10 minutes of its category. A small shop is often quiet for longer than that, so the rule would have nothing to compare with.

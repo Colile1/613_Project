@@ -4,7 +4,7 @@
 from ui.screening.columns import FIELDS
 from ui.screening.masking import CardLabels, hide_numbers, is_shortened
 from ui.screening.reader import FileProblem
-from ui.screening.values import day_first, decimal_mark, either_order, parse_amount, parse_moment, tidy
+from ui.screening.values import day_first, decimal_mark, either_order, has_zone, parse_amount, parse_moment, tidy
 
 MAX_PAYMENTS = 50000
 ONE_CARD = "All payments"
@@ -33,7 +33,7 @@ def conventions(rows, columns, days_first=None):
     spent_is_negative = sum(1 for a in amounts if a and a < 0) > sum(1 for a in amounts if a and a > 0)
     return {"days_first": days_first if days_first is not None else found is not False,
             "date_order_unclear": found is None and either_order(dates),
-            "decimal_mark": mark, "spent_is_negative": spent_is_negative}
+            "in_utc": any(has_zone(tidy(d)) for d in dates[:200]), "decimal_mark": mark, "spent_is_negative": spent_is_negative}
 
 
 # Pure function: (payment, None) or (None, the reason it was skipped) for one line.
@@ -43,6 +43,8 @@ def read_payment(line, cells, columns, rules, labels):
     moment = parse_moment(cell("when") + (" " + cell("clock") if cell("clock") else ""), rules["days_first"])
     if moment is None:
         return None, "No readable date"
+    if not cell("amount"):
+        return None, "No amount on the line"
     amount = parse_amount(cell("amount"), rules["decimal_mark"])
     if amount is None:
         return None, "No readable amount"
@@ -52,7 +54,7 @@ def read_payment(line, cells, columns, rules, labels):
     if columns["card"] is not None and not cell("card"):
         return None, "No card"
     if is_shortened(cell("card")):
-        return None, "Card number shortened by a spreadsheet, such as 4.11E+15"
+        return None, "Card number shortened by a spreadsheet, which loses its last digits"
     return {"line": line, "at": moment[0].isoformat(), "has_time": moment[1], "amount": round(amount, 2) + 0.0,
             "card": labels.label(cell("card")) if columns["card"] is not None else ONE_CARD,
             "merchant": hide_numbers(cell("merchant"))[:80], "category": hide_numbers(cell("category"))[:60],

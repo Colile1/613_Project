@@ -7,6 +7,7 @@ const RULES = [
   ['slow', 'Many payments in 10 minutes', [['slow_limit', 'More than this many on one card', 1]]],
   ['amount', 'Unusually large amount', [['amount_limit', 'More than this many times the usual amount', 'any'], ['amount_floor', 'And at least this amount', 'any']]],
   ['repeat', 'Same payment twice within 10 minutes', []],
+  ['hours', 'Outside opening hours', [['open_from', 'Open from (hour, 0 to 24)', 1], ['open_to', 'Until (hour, 0 to 24)', 1]]],
 ];
 const NAMES = { fast_limit: 'Many payments in 5 minutes', slow_limit: 'Many payments in 10 minutes', amount_limit: 'Unusually large amount' };
 const count = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
@@ -31,11 +32,11 @@ export function limits(check, reload) {
   };
   const off = (rule) => !check.summary.has_time && rule !== 'amount';
   const form = h('form', { class: 'grid', onsubmit: (e) => { e.preventDefault(); apply(values); } },
-    h('div', { class: 'grid g4' }, RULES.map(([rule, title, fields]) => h('div', { class: 'rule' },
+    h('div', { class: 'grid g5' }, RULES.map(([rule, title, fields]) => h('div', { class: 'rule' },
       h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: values[rule + '_on'] && !off(rule), disabled: off(rule), onchange: (e) => { values[rule + '_on'] = e.target.checked; } }), h('b', {}, title)),
       off(rule) ? h('p', { class: 'muted small' }, 'Needs a time of day in the file.') : null,
       fields.map(([key, label, step]) => h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', { for: key }, label),
-        h('input', { type: 'number', id: key, value: values[key], step, min: key === 'amount_floor' ? 0 : 1, disabled: off(rule), oninput: (e) => { values[key] = e.target.value; } })))))),
+        h('input', { type: 'number', id: key, value: values[key], step, min: ['amount_floor', 'open_from', 'open_to'].includes(key) ? 0 : 1, max: key.startsWith('open_') ? 24 : null, disabled: off(rule), oninput: (e) => { values[key] = e.target.value; } })))))),
     h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, icon('replay'), 'Check again')));
 
   get('/api/checks/tuning', { id: check.id }).then((t) => {

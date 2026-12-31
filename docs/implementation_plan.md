@@ -63,8 +63,8 @@ The live-stream engine is not reused for files. Its amount rule compares a payme
 |---|---|---|---|---|
 | 1 | Make the live engine faster | 19 | Same documents as before; 40 000 events stay responsive in the browser | Done |
 | 2 | Move working notes out of the root | 20 | A visitor sees the README, not old commands | Done |
-| 3 | Excel files, separate debit columns, several files in one check | 27, 28 | A workbook and a CSV of the same payments give the same alerts | Open |
-| 4 | Opening-hours rule, keyboard review | 29, 30 | A review can be finished without a mouse | Open |
+| 3 | Excel files, separate debit columns, several files in one check | 27, 28 | A workbook and a CSV of the same payments give the same alerts | Done |
+| 4 | Opening-hours rule, keyboard review | 29, 30 | A review can be finished without a mouse | Done |
 | 5 | Host the runtime and fonts with the site; install it and use it offline | 21, 31 | The site opens with the network off, and asks no other server for anything | Open |
 | 6 | Automated accessibility check on every page | 22 | No serious problem on any page, in CI | Open |
 

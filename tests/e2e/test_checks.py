@@ -1,11 +1,13 @@
 # Journey 4 in a real browser: a shop owner checks a file, decides, tunes the limits and makes a report.
 
+import base64
 import re
 from pathlib import Path
 
 from playwright.sync_api import expect
 
 from tests.e2e.steps import START_MS, open_page, shot, visit
+from tests.test_screening_files import workbook
 
 CARD = "4111111111111111"
 ROWS = [f"{i % 28 + 1:02d}/11/2026 09:{i % 60:02d};{CARD if i % 3 else '5500005555555559'};R 1 {200 + i},50;Till {i}" for i in range(40)]
@@ -80,7 +82,7 @@ def test_a_file_that_cannot_be_used_says_why(browser, url):
     page = open_page(browser, url)
     visit(page, "checks")
     page.locator("#check-file").set_input_files({"name": "book.xlsx", "mimeType": "application/zip", "buffer": b"PK\x03\x04rest"})
-    expect(page.locator(".callout.err")).to_contain_text("choose Save As, pick CSV", timeout=30000)
+    expect(page.locator(".callout.err")).to_contain_text("choose Save As", timeout=30000)
     expect(page.get_by_text("Choose a file")).to_be_visible()
 
 
@@ -94,3 +96,51 @@ def test_review_fits_a_phone(browser, url):
         page.wait_for_timeout(1500)
         shot(page, "phone-checks-" + tab.lower())
         assert page.evaluate("() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; }") <= 1, tab
+
+
+def test_two_workbooks_are_reviewed_with_the_keyboard_only(browser, url):
+    page = open_page(browser, url)
+    visit(page, "checks")
+    head = ["Date", "Card", "Amount", "Shop"]
+    october = workbook([["My shop"], head] + [[(46296.4 + i, 1), f"C{i % 3}", 50 + i, "Till"] for i in range(30)])
+    november = workbook([head] + [[(46327.4 + i, 1), f"C{i % 3}", 50 + i, "Till"] for i in range(30)] + [[(46357.1, 1), "C1", 9000, "Till"]])
+    page.locator("#check-file").set_input_files([{"name": name, "mimeType": "application/octet-stream", "buffer": base64.b64decode(book["workbook"])}
+                                                 for name, book in (("2026-11.xlsx", november), ("2026-10.xlsx", october))])
+    expect(page.get_by_text("61 lines found in 2 files")).to_be_visible(timeout=30000)
+    page.get_by_role("button", name="Check these payments").click()
+    expect(page.locator(".case")).to_have_count(1, timeout=30000)
+    expect(page.locator(".case-detail")).to_contain_text("file 2, line 32")
+    page.get_by_role("tab", name="Limits").click()
+    page.get_by_label("Outside opening hours").check()
+    page.get_by_role("button", name="Check again").click()
+    page.get_by_role("tab", name="Review").click()
+    expect(page.locator(".case-detail")).to_contain_text("Paid at 02:24. Opening hours are set to 07:00 to 20:00.")
+    page.locator(".case").first.focus()
+    page.keyboard.press("n")
+    page.keyboard.type("a far too high amount")      # letters in the note must not decide anything
+    expect(total(page, "Alerts to review")).to_have_text("1")
+    page.locator(".case").first.focus()
+    page.keyboard.press("f")
+    expect(total(page, "Confirmed fraud")).to_have_text("1", timeout=20000)
+    page.get_by_role("link", name="All checks").click()
+    page.locator("#check-file").set_input_files({"name": "again.xlsx", "mimeType": "application/octet-stream", "buffer": base64.b64decode(october["workbook"])})
+    expect(page.get_by_text("These are the columns you chose last time.")).to_be_visible(timeout=30000)
+    assert page.problems == []
+
+
+def test_arrow_keys_move_through_the_alerts(browser, url):
+    page = open_page(browser, url)
+    visit(page, "checks")
+    page.get_by_role("button", name="Try a sample shop").click()
+    expect(page.locator(".case")).to_have_count(8, timeout=60000)
+    page.locator(".case").first.focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    expect(page.locator(".case").nth(2)).to_be_focused()
+    chosen = page.locator(".case").nth(2).inner_text()
+    page.keyboard.press("a")      # at once, while the alert is still loading
+    expect(page.locator(".case")).to_have_count(7, timeout=20000)
+    assert chosen not in page.locator(".case").all_inner_texts()      # the selected alert was decided, not the one before
+    expect(page.locator(".case.on")).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(page.locator(".case").nth(1)).to_be_focused()

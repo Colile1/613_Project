@@ -90,7 +90,7 @@ def test_ordinary_text_is_not_masked():
     assert CardLabels().label("CARD-0042") == "CARD-0042" and CardLabels().label("**** 1234") == "**** 1234"
 
 
-@pytest.mark.parametrize("text", ["", "just words\nand more", "date,amount\n", "PK\x03\x04junk", "date,amount\nx,y\nz,w"])
+@pytest.mark.parametrize("text", ["", "just words\nand more", "date,amount\n", "date,amount\nx,y\nz,w"])
 def test_unusable_files_say_what_to_do(text):
     with pytest.raises(FileProblem) as problem:
         load(text)

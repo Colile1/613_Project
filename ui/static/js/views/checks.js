@@ -2,7 +2,7 @@
 import { h, icon, clear, num, time, stat, card, pageHead, tabs, table, callout, confirmDialog, snackbar } from '../ui.js';
 import { get, post, getFile } from '../api.js';
 import { importer } from '../checks/importer.js';
-import { review, money } from '../checks/review.js';
+import { review, money, place } from '../checks/review.js';
 import { limits } from '../checks/limits.js';
 
 const day = (iso) => iso.slice(0, 10);
@@ -16,7 +16,7 @@ async function remove(c, then) {
 
 async function drawStart(root, go) {
   const d = await get('/api/checks');
-  clear(root, pageHead('Check payments', 'Find suspicious payments in your own file', 'Load a list of card payments. Four rules flag what looks unusual, with the reason. You decide what is fraud, then print or send the result.'),
+  clear(root, pageHead('Check payments', 'Find suspicious payments in your own file', 'Load a list of card payments. The rules flag what looks unusual, with the reason. You decide what is fraud, then print or send the result.'),
     importer((id) => go('checks', id)),
     d.checks.length ? card('Your checks', null, table([
       { key: 'name', label: 'Name', fmt: (v, c) => h('a', { href: '#/checks/' + c.id }, v) }, { key: 'payments', label: 'Payments', num: true, fmt: num }, { key: 'decided', label: 'Alerts decided', num: true, fmt: num },
@@ -30,9 +30,10 @@ function notes(c) {
   const f = c.facts, s = c.summary, out = [];
   if (!s.has_time) out.push('The file has dates but no times, so only the amount rule could run.');
   if (f.date_order_unclear) out.push('Every date fits both day first and month first. ' + (f.days_first ? 'Day' : 'Month') + ' first was used. If that is wrong, load the file again and choose the order.');
+  if (f.in_utc) out.push('Times in this file carry a time zone, so they are shown in UTC. South African time is 2 hours later. Set opening hours in UTC too.');
   if (f.spent_is_negative) out.push('Spending is negative in this file, so negative amounts were read as payments.');
   if (s.amount_checked < s.payments / 2) out.push(`The amount rule could judge only ${num(s.amount_checked)} of ${num(s.payments)} payments. The others had too few earlier payments to compare with.`);
-  for (const x of f.skipped) out.push(`${x.reason}: ${num(x.count)} ${x.count === 1 ? 'line' : 'lines'} left out (${x.count > x.lines.length ? 'first ' : ''}${x.lines.join(', ')}).`);
+  for (const x of f.skipped) out.push(`${x.reason}: ${num(x.count)} ${x.count === 1 ? 'line' : 'lines'} left out (${x.count > x.lines.length ? 'first ' : ''}${x.lines.map(place).join('; ')}).`);
   return out.length ? callout('info', h('ul', { class: 'plain' }, out.map((t) => h('li', {}, t)))) : null;
 }
 

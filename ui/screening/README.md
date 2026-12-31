@@ -8,9 +8,11 @@ no database, no network. `ui/server/api_checks.py` connects it to `ui/storage/ch
 | `values.py` | Amounts and dates, however they are written. Refuses what it cannot read |
 | `masking.py` | Cuts card numbers down to the last four digits before anything is stored |
 | `reader.py` | CSV text to columns and rows: separator, lines above the table, missing header |
+| `workbook.py` | Excel workbooks (.xlsx) with the standard library, dates included |
+| `files.py` | One table from several files; line numbers stay those of each file |
 | `columns.py` | Guesses which column holds what |
 | `payments.py` | Rows to payments. Every line becomes a payment or is skipped with a reason |
-| `rules.py` | Many payments in 5 or 10 minutes, unusual amount, same payment twice |
+| `rules.py` | Many payments in 5 or 10 minutes, unusual amount, same payment twice, outside opening hours |
 | `cases.py` | Groups flagged payments per card, explains them and shows the payments around them |
 | `tuning.py` | What other limits would have done to the alerts already decided |
 | `report.py` | The result as one page to print, and as a CSV of flagged payments |

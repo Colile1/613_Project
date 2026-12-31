@@ -176,6 +176,7 @@ a.btn { text-decoration: none; }
 .case-detail { background: var(--surface-1); border: 1px solid var(--outline-variant); border-radius: var(--radius); padding: 16px 20px; min-width: 0; scroll-margin-top: 8px; }
 .reason { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
 .switch { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+@media (hover: none) { .keys { display: none; } }
 ul.plain { margin: 0; padding-left: 18px; }
 
 /* Start-up screen of the in-browser edition */

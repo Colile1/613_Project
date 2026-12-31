@@ -2,23 +2,25 @@
 # The file arrives as text from the page. In the browser edition that is a
 # message inside the same tab, so the payments never leave the device.
 
+import hashlib
+import json
+
 from ui.screening import cases, columns, report, rules, sample, tuning
+from ui.screening.files import read_files
 from ui.screening.masking import hide_numbers
 from ui.screening.payments import read_payments
-from ui.screening.reader import FileProblem, read_table
+from ui.screening.reader import FileProblem
 from ui.storage import checks
 from ui.storage.db import now_iso
 
-MAX_CHARACTERS = 20_000_000
 PREVIEW_ROWS = 5
+waiting = {}     # the table shown to the user for confirmation, so the import does not read the files again
 opened = {}      # the measurements of the check in use: slow to make, and the same until another is opened
 
 
-# Raises a readable problem for text that is too big to read.
-def table_of(text):
-    if len(text) > MAX_CHARACTERS:
-        raise FileProblem("The file is larger than 20 MB. Split it by month and check each part.")
-    return read_table(text)
+# Pure function: a short key for the content of some files.
+def fingerprint(files):
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
 # Loads a check with its measurements, or raises.
@@ -26,6 +28,7 @@ def load(ctx, check_id):
     check = checks.load(ctx.db, int(check_id))
     if check is None:
         raise FileProblem("This check no longer exists.")
+    check["settings"] = {**rules.DEFAULTS, **check["settings"]}      # checks saved before a rule was added
     key = (str(ctx.db.path), check["id"], check["created_at"])
     measured = opened.get(key)
     if measured is None:
@@ -51,33 +54,37 @@ def list_checks(ctx, q):
     return {"checks": checks.list_all(ctx.db)}
 
 
-# POST /api/checks/preview {text} - columns, a guess of what they hold and the first rows
+# POST /api/checks/preview {files} - columns, a guess of what they hold and the first rows
 @friendly
 def preview(ctx, body):
-    table = table_of(str(body.get("text", "")))
-    return {"columns": table["columns"], "rows": [[hide_numbers(c) for c in cells] for _, cells in table["rows"][:PREVIEW_ROWS]], "lines": len(table["rows"]),
+    files = body.get("files") or []
+    table = read_files(files)
+    waiting.clear()
+    waiting[fingerprint(files)] = table
+    return {"columns": table["columns"], "sheet": table.get("sheet"), "rows": [[hide_numbers(c) for c in cells] for _, cells in table["rows"][:PREVIEW_ROWS]], "lines": len(table["rows"]),
             "guess": columns.guess(table), "fields": [{"key": k, "label": label, "required": required} for k, (label, required, _) in columns.FIELDS.items()]}
 
 
-# Reads a file, saves it as a check and returns its id.
-def store(ctx, name, text, mapping=None, days_first=None):
-    table = table_of(text)
+# Reads files, saves them as one check and returns its id.
+def store(ctx, name, files, mapping=None, days_first=None):
+    table = waiting.get(fingerprint(files)) or read_files(files)
+    waiting.clear()      # it still holds full card numbers
     facts = read_payments(table, mapping or columns.guess(table), days_first)
     payments = facts.pop("payments")
     return {"ok": True, "id": checks.add(ctx.db, name, rules.starting_settings(payments), {**facts, "count": len(payments)}, payments)}
 
 
-# POST /api/checks/import {name, text, mapping, days_first}
+# POST /api/checks/import {name, files, mapping, days_first}
 @friendly
 def import_file(ctx, body):
     days_first = body.get("days_first")
-    return store(ctx, str(body.get("name", "")), str(body.get("text", "")), body.get("mapping") or {}, days_first if isinstance(days_first, bool) else None)
+    return store(ctx, str(body.get("name", "")), body.get("files") or [], body.get("mapping") or {}, days_first if isinstance(days_first, bool) else None)
 
 
 # POST /api/checks/sample
 @friendly
 def import_sample(ctx, body):
-    return store(ctx, sample.NAME, sample.build())
+    return store(ctx, sample.NAME, [{"text": sample.build()}])
 
 
 # (check, measurements, cases) of one check, with the decisions made so far.

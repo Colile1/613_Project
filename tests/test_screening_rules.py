@@ -82,7 +82,7 @@ def test_decisions_survive_other_limits(ctx):
 
 def test_sample_holds_every_kind_of_alert_and_no_card_number(ctx):
     check = api_checks.open_check(ctx, {"id": api_checks.import_sample(ctx, {})["id"]})
-    assert {r for c in check["cases"] for r in c["rules"]} == set(rules.RULES)
+    assert {r for c in check["cases"] for r in c["rules"]} == set(rules.RULES) - {"hours"}      # off until the user sets opening hours
     assert 5 <= len(check["cases"]) <= 12 and check["facts"]["skipped"] == []
     stored = json.dumps(checks.load(ctx.db, check["id"]))
     assert not [row for row in sample.build().splitlines()[1:] if row.split(",")[2] in stored]
@@ -132,7 +132,7 @@ def test_smallest_amount_worth_flagging_comes_from_the_file():
 
 
 def test_deleting_a_check_removes_its_payments_from_the_file(ctx):
-    check = api_checks.import_file(ctx, {"name": "x", "text": "date,amount,description\n2026-01-01 10:00,5,findme-zebra\n2026-01-01 11:00,6,y\n", "mapping": {"when": 0, "amount": 1, "merchant": 2}})["id"]
+    check = api_checks.import_file(ctx, {"name": "x", "files": [{"text": "date,amount,description\n2026-01-01 10:00,5,findme-zebra\n2026-01-01 11:00,6,y\n"}], "mapping": {"when": 0, "amount": 1, "merchant": 2}})["id"]
     assert api_checks.list_checks(ctx, {})["checks"][0]["payments"] == 2
     api_checks.delete(ctx, {"id": check})
     assert api_checks.list_checks(ctx, {})["checks"] == [] and "no longer exists" in api_checks.open_check(ctx, {"id": check})["error"]
@@ -142,7 +142,7 @@ def test_deleting_a_check_removes_its_payments_from_the_file(ctx):
 
 def test_report_and_csv_are_safe_and_complete(ctx):
     text = "date,amount,card,description\n" + "".join(f"2026-01-01 10:0{i}:00,{10 + i},4111111111111111,{d}\n" for i, d in enumerate(["=HYPERLINK(1)", "<script>x</script>", "a", "b", "c", "+d", "e", "@f"]))
-    check = api_checks.import_file(ctx, {"name": "<b>Shop</b> & Co", "text": text, "mapping": {"when": 0, "amount": 1, "card": 2, "merchant": 3}})["id"]
+    check = api_checks.import_file(ctx, {"name": "<b>Shop</b> & Co", "files": [{"text": text}], "mapping": {"when": 0, "amount": 1, "card": 2, "merchant": 3}})["id"]
     api_checks.save_settings(ctx, {"id": check, "slow_limit": 1, "fast_on": False})
     case = api_checks.open_check(ctx, {"id": check})["cases"][0]
     api_checks.decide(ctx, {"id": check, "key": case["key"], "verdict": "fraud", "note": "<i>sure</i>"})

@@ -17,6 +17,7 @@ NUMBERS = re.compile(r"^(\d{1,2})([-/. ])(\d{1,2})\2(\d{4}|\d{2})(?!\d)")
 DAY_MONTH = re.compile(r"^(\d{1,2})[-/ ]([A-Za-z]{3,9})\.?[-/ ,]+(\d{4}|\d{2})(?!\d)")
 MONTH_DAY = re.compile(r"^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?!\d)")
 CLOCK = re.compile(r"^[T ,]*(\d{1,2})[:h](\d{2})(?::(\d{2})(?:[.,](\d+))?)?\s*([AaPp])?(?:\.?[Mm]\.?)?\s*(Z|UTC|GMT|SAST|[+-]\d{2}:?\d{2})?$")
+ZONE = re.compile(r":\d{2}(?:[.,]\d+)?\s*(?:Z|UTC|GMT|[+-]\d{2}:?\d{2})$")
 EPOCH = re.compile(r"^(\d{10}|\d{13})$")
 
 
@@ -87,6 +88,11 @@ def split_date(text, days_first):
     else:
         return None
     return (parts[0] + 2000 if parts[0] < 100 else parts[0], *parts[1:], text[m.end():])
+
+
+# Pure function: True when a date text carries a time zone, so parse_moment turned it into UTC.
+def has_zone(text):
+    return bool(EPOCH.match(text) or ZONE.search(text))
 
 
 # Pure function: (seconds since midnight, offset from UTC or None), or None when it is not a time.

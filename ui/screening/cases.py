@@ -7,6 +7,7 @@
 from datetime import timedelta
 
 from ui.screening import rules
+from ui.screening.files import place
 
 SAME_CASE = timedelta(minutes=10)
 AROUND = timedelta(minutes=30)
@@ -28,10 +29,12 @@ def reason(rule, i, payments, measured, settings):
         times, usual, whose = measured["amount"][i]
         owner = {"card": "this card", "category": f"the category {payments[i]['category']}", "file": "this file"}[whose]
         return f"{money(payments[i]['amount'])} is {times:.1f} times the usual {money(usual)} for {owner}."
+    if rule == "hours":
+        return f"Paid at {payments[i]['at'][11:16]}. Opening hours are set to {settings['open_from']:02d}:00 to {settings['open_to']:02d}:00."
     before = payments[measured["repeat"][i]]
     gap = round((measured["moments"][i] - measured["moments"][measured["repeat"][i]]).total_seconds())
     wait = f"{gap} seconds" if gap < 120 else f"{gap // 60} minutes"
-    return f"The same amount {'at the same shop ' if before['merchant'] else ''}{wait} earlier (line {before['line']})."
+    return f"The same amount {'at the same shop ' if before['merchant'] else ''}{wait} earlier ({place(before['line'])})."
 
 
 # Pure function: lists of flagged payment indexes, one list per case.
@@ -72,7 +75,7 @@ def build(payments, measured, settings, verdicts):
 
 # Pure function: how strongly a rule fired on one payment, to pick the one to explain.
 def strength(rule, i, measured):
-    return measured["amount"][i][0] if rule == "amount" else 0 if rule == "repeat" else measured[rule][i]
+    return measured["amount"][i][0] if rule == "amount" else 0 if rule in ("repeat", "hours") else measured[rule][i]
 
 
 # Pure function: the card's payments around a case, so a person can judge it.
