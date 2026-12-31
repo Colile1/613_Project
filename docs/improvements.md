@@ -32,7 +32,7 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 12 | Catch slow card testing | Payments spaced a minute apart got past the velocity rule, as the Fraud Lab showed | Done: query 7, 98% of simulated slow attacks caught |
 | 13 | Make duplicates real duplicates | A "duplicate" reuses the transaction id but gets a new card and amount, in both the simulator and the local engine. A true re-send is identical. Fixing it means re-running both studies | Done: re-sends are exact copies, both studies re-run |
 | 14 | Remove duplicates in the pipeline | Duplicates are counted twice in spend and in the velocity rule | Done: query 0 drops a repeated transaction id |
-| 15 | Run the Azure version once, end to end | The Azure code has not been proven by a full run. One recorded run gives real latency and cost figures | Medium, uses credit |
+| 15 | Run the Azure version once, end to end | The query and templates are checked offline, but nothing has run on Azure. One recorded run gives real latency and cost figures | Medium, uses credit |
 | 16 | Compare the rules with a simple model | Shows whether machine learning earns its complexity here | Done: it does not, on simulated data |
 | 17 | Test on public card data | All scores come from fraud the simulator invented | Large |
 | 18 | Alert workflow | An analyst could mark an alert as fraud or not, which feeds back into the scores | Medium |
@@ -45,4 +45,4 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 20 | Move `todo.md`, `log.md`, `rules.md` and `0.ps1` out of the root | Working notes are the first thing a visitor sees in the file list | Small |
 | 21 | Host the runtime and fonts with the site | Removes the dependency on jsDelivr and Google Fonts | Small, adds about 13 MB |
 | 22 | Full accessibility audit | Keyboard focus, labels and reduced motion are handled. A screen-reader pass is still needed | Small |
-| 23 | Validate the Bicep templates in CI | Catches infrastructure mistakes without deploying | Small |
+| 23 | Validate the Azure side in CI | Catches infrastructure and query mistakes without deploying or paying | Done: templates compile, `asa/check_query.py` compares both engines |

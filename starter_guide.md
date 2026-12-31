@@ -118,7 +118,7 @@ EVENTHUB_NAME=transactions
 
 ## Step 3 — Deploy Azure Stream Analytics
 
-**Quickest:** `infra/streamanalytics.bicep` creates the job with both inputs, the three Cosmos DB outputs, the event-ordering policy (late arrival 2 min, out of order 30 s) and the query loaded from `asa/query.sql`:
+**Quickest:** `infra/streamanalytics.bicep` creates the job with both inputs, the seven Cosmos DB outputs, the event-ordering policy (late arrival 2 min, out of order 30 s) and the query loaded from `asa/query.sql`:
 
 ```
 az deployment group create --resource-group rg-itri613-fraud --template-file infra/streamanalytics.bicep --parameters eventHubNamespace=itri613colile-ehns storageAccountName=itri613colilestore cosmosAccountName=itri613colile-cosmos
@@ -156,9 +156,15 @@ Or run every deployment step at once with `.\infra\deploy.ps1` (then `-Start`, `
 
 | Output alias | Sink | Database | Collection |
 |---|---|---|---|
-| `CosmosAggregates` | Cosmos DB | `fraud_pipeline` | `aggregates` |
-| `CosmosFraudAlerts` | Cosmos DB | `fraud_pipeline` | `fraud_alerts` |
+| `CosmosCardWindows` | Cosmos DB | `fraud_pipeline` | `aggregates` |
+| `CosmosCategoryTrends` | Cosmos DB | `fraud_pipeline` | `aggregates` |
+| `CosmosTransactions` | Cosmos DB | `fraud_pipeline` | `aggregates` |
+| `CosmosVelocityAlerts` | Cosmos DB | `fraud_pipeline` | `fraud_alerts` |
+| `CosmosSlowVelocityAlerts` | Cosmos DB | `fraud_pipeline` | `fraud_alerts` |
+| `CosmosAmountAlerts` | Cosmos DB | `fraud_pipeline` | `fraud_alerts` |
 | `CosmosDeadLetter` | Cosmos DB | `fraud_pipeline` | `dead_letter` |
+
+Each query needs its own output, because Stream Analytics allows one `SELECT` per output name.
 
 For each output:
 - Account: `itri613colile-cosmos`

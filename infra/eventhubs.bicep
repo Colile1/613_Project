@@ -68,8 +68,7 @@ resource listenRule 'Microsoft.EventHub/namespaces/authorizationRules@2022-10-01
   }
 }
 
-// Outputs for use in simulator config and ASA setup
+// Names only: outputs are kept in the deployment history, so keys never go here.
+// deploy.ps1 prints the command that reads the simulator's connection string.
 output namespaceFQDN string = '${ehNamespace.name}.servicebus.windows.net'
 output eventHubName string = eventHub.name
-output sendConnectionString string = listKeys(sendRule.id, sendRule.apiVersion).primaryConnectionString
-output listenConnectionString string = listKeys(listenRule.id, listenRule.apiVersion).primaryConnectionString

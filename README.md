@@ -35,7 +35,7 @@ The people these paths were designed for are described in [user journeys](docs/u
 
 ![Architecture: simulator, Event Hubs, Stream Analytics, Cosmos DB, Power BI](docs/diagrams/architecture.svg)
 
-The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, with the infrastructure written in Bicep. A Python engine mirrors every query in [asa/query.sql](asa/query.sql), so the pipeline can be tested and demonstrated without cloud cost. The demo and the results below come from that engine. The Azure version has not yet been run end to end.
+The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, with the infrastructure written in Bicep. A Python engine mirrors every query in [asa/query.sql](asa/query.sql), so the pipeline can be tested and demonstrated without cloud cost. The demo and the results below come from that engine. On every push, CI also runs that SQL in Microsoft's local Stream Analytics engine and checks that both engines give the same rows. The full Azure version has not yet been deployed end to end.
 
 | Part | Built with |
 |---|---|
@@ -56,6 +56,8 @@ The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, 
 **Calculate that average once a minute.** Joining each payment to one ready-made row replaced a join to about 860 rows, with the same detection rate.
 
 **Pay for the slow attacks, and say what they cost.** The Fraud Lab showed that payments a minute apart got past the first rule, which caught 69% of slow attacks. A second window of 10 minutes brings that to 98%, and raises false alerts from 0.12% to 0.55% of normal payments. A rule that counts only small payments scored better and was rejected, because the simulator makes almost no small normal payments, so the test could not show its real cost. [Decision record](docs/decisions/slow_velocity_rule.md)
+
+**Test the cloud code without the cloud.** Running the SQL in Microsoft's own engine showed that it would not have started on Azure, and that sliding windows kept raising alerts after an attack had stopped. Both are fixed, and [asa/check_query.py](asa/check_query.py) now compares about 21 000 output rows between the two engines.
 
 **Keep rules, not a model.** A logistic regression with the same inputs caught fewer slow attacks (89% against 98%) for a similar number of false alerts. Given one more input it looked almost perfect, because it had learned a quirk of the simulator: small payments are always fraud there. That result was rejected. [Decision record](docs/decisions/model_comparison.md)
 

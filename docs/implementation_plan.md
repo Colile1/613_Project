@@ -37,10 +37,10 @@ To undo a bad release, revert the commit and push. The previous version is live 
 
 ## Release 3: proven on Azure
 
-| Step | Work | Items | Done when |
-|---|---|---|---|
-| 1 | Validate the templates in CI | 23 | The check passes on every push |
-| 2 | One recorded run of 30 minutes, then delete the resources | 15 | Latency, throughput and cost are in the README |
+| Step | Work | Items | Done when | Status |
+|---|---|---|---|---|
+| 1 | Validate the templates in CI, and run the query in Microsoft's local engine | 23 | The check passes on every push | Done: same results as the Python engine |
+| 2 | One recorded run of 30 minutes, then delete the resources | 15 | Latency, throughput and cost are in the README | Open, uses Azure credit |
 
 ## Not planned
 

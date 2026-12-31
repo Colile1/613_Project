@@ -43,10 +43,15 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2023-04-15' existing = {
   name: cosmosAccountName
 }
 
-// One Cosmos DB output per container; ASA output names match asa/query.sql.
+// One output per query, because Stream Analytics allows one SELECT per output
+// name; several outputs share a container. Names match asa/query.sql.
 var cosmosOutputs = [
-  { name: 'CosmosAggregates', container: 'aggregates' }
-  { name: 'CosmosFraudAlerts', container: 'fraud_alerts' }
+  { name: 'CosmosCardWindows', container: 'aggregates' }
+  { name: 'CosmosCategoryTrends', container: 'aggregates' }
+  { name: 'CosmosTransactions', container: 'aggregates' }
+  { name: 'CosmosVelocityAlerts', container: 'fraud_alerts' }
+  { name: 'CosmosSlowVelocityAlerts', container: 'fraud_alerts' }
+  { name: 'CosmosAmountAlerts', container: 'fraud_alerts' }
   { name: 'CosmosDeadLetter', container: 'dead_letter' }
 ]
 

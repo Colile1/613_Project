@@ -45,6 +45,34 @@ jobs:
         with:
           path: dist
 
+  # Checks the Azure side without an Azure account. It does not hold back the demo.
+  azure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BICEP_VERSION: v0.50.24
+      BICEP_SHA256: 34ed5bae619f0f3ed2a131ea8b297a4a7236ca848ff31118a36732b52885a01f
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - name: Compile the Bicep templates (warnings fail too)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/bicep" "https://github.com/Azure/bicep/releases/download/$BICEP_VERSION/bicep-linux-x64"
+          echo "$BICEP_SHA256  $RUNNER_TEMP/bicep" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bicep"
+          for template in infra/*.bicep; do "$RUNNER_TEMP/bicep" build "$template" --stdout > /dev/null 2>> "$RUNNER_TEMP/messages"; done
+          cat "$RUNNER_TEMP/messages"
+          test ! -s "$RUNNER_TEMP/messages"
+      - name: Run query.sql in the Stream Analytics engine and compare
+        run: |
+          npm install --prefix "$RUNNER_TEMP/asa" azure-streamanalytics-cicd@4.0.3
+          python asa/check_query.py "$RUNNER_TEMP/asa"
+
   deploy:
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     needs: [test, demo]

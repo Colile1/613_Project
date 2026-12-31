@@ -226,3 +226,13 @@
 **Why:** The Fraud Lab showed that payments a minute apart got past the velocity rule, and every query counted a re-sent payment twice.
 
 **Impact:** The velocity rules together catch 98% of simulated slow attacks, up from 69%. False alerts rise from 0.12% to 0.55% of normal payments, inside the 1% target. A logistic regression did not beat the rules on the same inputs. The new SQL has not been run on Azure yet.
+
+---
+
+## [2026-12-31] Azure query and templates checked without Azure
+
+**What was done:** Added `asa/check_query.py`, which runs `asa/query.sql` in Microsoft's local Stream Analytics engine and compares every output row with the Python engine. Added a CI job for it and for compiling the Bicep templates.
+
+**Why:** Nothing had shown that the SQL works, and finding out on Azure costs credit.
+
+**Impact:** Four faults found and fixed. Several queries shared one output name, so the job would not have started; each query now has its own output. Velocity alerts were also raised when a payment left the window, about 50% more alerts than intended. `ingestion_date`, the dead-letter partition key, held a full timestamp instead of a date. Two templates wrote account keys into the deployment history. Late-arrival and out-of-order settings are not covered, because the local engine ignores them for file input.

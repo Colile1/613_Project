@@ -115,5 +115,4 @@ resource deadLetterContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases
 }
 
 output cosmosEndpoint string = cosmosAccount.properties.documentEndpoint
-output cosmosPrimaryKey string = cosmosAccount.listKeys().primaryMasterKey
 output databaseName string = database.name

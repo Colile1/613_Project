@@ -22,6 +22,7 @@ const NOTES = [
   ['Velocity threshold', 'With 50 cards at 10 events/s a normal card made ~79 transactions per 5 minutes, so "> 5 in 5 min" fired on 98% of normal payments.', 'Decided: rule unchanged, card pool grown to 5 000 (0.14% noise, all simulated attacks caught). Record: docs/decisions/velocity_rule.md.'],
   ['Amount rule with 5 000 cards', 'Query 5 compared a payment with the same card’s 10-minute average; with 5 000 cards that history is usually empty, so only 14% of injected spikes were caught.', 'Decided: compare with the merchant category’s 10-minute average, pre-aggregated once a minute (97% caught, 0.07% false alerts, 1 joined row per payment instead of ~876). Record: velocity_rule.md section 6.'],
   ['Duplicates', 'Every query counted a re-sent payment twice, in spend and in the velocity rule.', 'Resolved: a shared Payments step drops a transaction_id already seen in the last 10 minutes, before the windows and rules.'],
+  ['Output names', 'Several queries wrote to one Stream Analytics output, which the service does not allow, so the job would not have started.', 'Resolved: every query has its own output name; the three Cosmos DB containers are unchanged. asa/check_query.py runs the query in Microsoft\u2019s engine on every push.'],
   ['Slow card testing', 'Payments a minute apart got past the 5-minute velocity rule, as the Fraud Lab showed.', 'Resolved: query 7 counts over 10 minutes. The two rules catch 98% of simulated slow attacks; false alerts rise from 0.12% to 0.55% of payments.'],
 ];
 

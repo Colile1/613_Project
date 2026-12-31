@@ -4,9 +4,12 @@
 -- Input:  EventHubInput  (Azure Event Hubs — transactions hub)
 -- Inputs: CardMetadata   (Azure Blob Storage — reference data)
 -- Outputs:
---   CosmosAggregates  → Cosmos DB container: aggregates
---   CosmosFraudAlerts → Cosmos DB container: fraud_alerts
+--   CosmosCardWindows, CosmosCategoryTrends, CosmosTransactions
+--                     → Cosmos DB container: aggregates
+--   CosmosVelocityAlerts, CosmosSlowVelocityAlerts, CosmosAmountAlerts
+--                     → Cosmos DB container: fraud_alerts
 --   CosmosDeadLetter  → Cosmos DB container: dead_letter
+--   (Stream Analytics allows one SELECT per output name, so each query has its own)
 --
 -- Time handling:
 --   TIMESTAMP BY event_time  — use event time for all windows (steps that read
@@ -39,6 +42,7 @@ WITH Payments AS (
         ingestion_time,
         is_duplicate,
         sequence_number,
+        System.Timestamp()          AS payment_time,
         EventEnqueuedUtcTime,
         EventProcessedUtcTime
     FROM EventHubInput TIMESTAMP BY event_time
@@ -76,16 +80,17 @@ SELECT
     CASE
         WHEN transaction_id IS NULL THEN 'missing transaction_id'
         WHEN card_id IS NULL        THEN 'missing card_id'
-        WHEN amount <= 0            THEN 'non-positive amount'
+        WHEN amount IS NULL OR amount <= 0 THEN 'non-positive amount'
         WHEN merchant_category IS NULL THEN 'missing merchant_category'
         ELSE 'unknown'
     END                         AS dead_letter_detail,
-    System.Timestamp()                               AS ingestion_date
+    SUBSTRING(CAST(System.Timestamp() AS nvarchar(max)), 1, 10) AS ingestion_date
 INTO CosmosDeadLetter
 FROM EventHubInput TIMESTAMP BY event_time
 WHERE
     transaction_id IS NULL
     OR card_id IS NULL
+    OR amount IS NULL
     OR amount <= 0
     OR merchant_category IS NULL;
 
@@ -104,7 +109,7 @@ SELECT
     COUNT(DISTINCT merchant_id) AS distinct_merchants,
     System.Timestamp()          AS window_end,
     DATEADD(minute, -1, System.Timestamp()) AS window_start
-INTO CosmosAggregates
+INTO CosmosCardWindows
 FROM Payments
 GROUP BY card_id, TumblingWindow(minute, 1);
 
@@ -118,26 +123,36 @@ SELECT
     SUM(amount)                 AS total_amount_zar,
     AVG(amount)                 AS avg_amount_zar,
     System.Timestamp()          AS window_end
-INTO CosmosAggregates
+INTO CosmosCategoryTrends
 FROM Payments
 GROUP BY merchant_category, HoppingWindow(minute, 5, 1);
 
 
 -- ── 4. VELOCITY FRAUD ALERT: >5 transactions in 5 minutes per card ────────
--- Sliding window: fires whenever the window slides and count exceeds threshold.
--- Sliding windows overlap; every event can trigger an evaluation.
+-- A sliding window is evaluated when a payment enters it and again when one
+-- leaves. The last condition keeps only the first kind, so alerts stop when the
+-- payments stop.
 
 SELECT
-    card_id,
-    COUNT(*)                    AS velocity_count,
-    SUM(amount)                 AS total_amount_zar,
-    System.Timestamp()          AS detected_at,
-    'VELOCITY'                  AS alert_type,
+    velocity.card_id,
+    velocity.velocity_count,
+    velocity.total_amount_zar,
+    velocity.detected_at,
+    'VELOCITY' AS alert_type,
     'High transaction frequency detected' AS alert_description
-INTO CosmosFraudAlerts
-FROM Payments
-GROUP BY card_id, SlidingWindow(minute, 5)
-HAVING COUNT(*) > 5;
+INTO CosmosVelocityAlerts
+FROM (
+    SELECT
+        card_id,
+        COUNT(*)                AS velocity_count,
+        SUM(amount)             AS total_amount_zar,
+        MAX(payment_time)       AS last_payment,
+        System.Timestamp()      AS detected_at
+    FROM Payments
+    GROUP BY card_id, SlidingWindow(minute, 5)
+    HAVING COUNT(*) > 5
+) velocity
+WHERE velocity.last_payment = velocity.detected_at;
 
 
 -- ── 5. AMOUNT ANOMALY ALERT: Transaction > 3× its category's 10-min average ─
@@ -165,7 +180,7 @@ SELECT
     System.Timestamp()                      AS detected_at,
     'HIGH_AMOUNT'                           AS alert_type,
     'Transaction amount exceeds 3x its category 10-min average' AS alert_description
-INTO CosmosFraudAlerts
+INTO CosmosAmountAlerts
 FROM Payments curr
 JOIN CategoryAvg a
     ON curr.merchant_category = a.merchant_category
@@ -198,7 +213,7 @@ SELECT
         WHEN e.amount > r.credit_limit_zar * 0.8 THEN 'NEAR_LIMIT'
         ELSE 'NORMAL'
     END                         AS credit_flag
-INTO CosmosAggregates
+INTO CosmosTransactions
 FROM Payments e
 JOIN CardMetadata r
     ON e.card_id = r.card_id;
@@ -210,13 +225,22 @@ JOIN CardMetadata r
 -- docs/decisions/slow_velocity_rule.md: false alerts stay below 1% of payments.
 
 SELECT
-    card_id,
-    COUNT(*)                    AS velocity_count,
-    SUM(amount)                 AS total_amount_zar,
-    System.Timestamp()          AS detected_at,
-    'SLOW_VELOCITY'             AS alert_type,
+    velocity.card_id,
+    velocity.velocity_count,
+    velocity.total_amount_zar,
+    velocity.detected_at,
+    'SLOW_VELOCITY' AS alert_type,
     'Many transactions spread over a longer time' AS alert_description
-INTO CosmosFraudAlerts
-FROM Payments
-GROUP BY card_id, SlidingWindow(minute, 10)
-HAVING COUNT(*) > 6;
+INTO CosmosSlowVelocityAlerts
+FROM (
+    SELECT
+        card_id,
+        COUNT(*)                AS velocity_count,
+        SUM(amount)             AS total_amount_zar,
+        MAX(payment_time)       AS last_payment,
+        System.Timestamp()      AS detected_at
+    FROM Payments
+    GROUP BY card_id, SlidingWindow(minute, 10)
+    HAVING COUNT(*) > 6
+) velocity
+WHERE velocity.last_payment = velocity.detected_at;

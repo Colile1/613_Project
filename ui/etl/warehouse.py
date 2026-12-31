@@ -10,9 +10,9 @@ from ui.etl import transform, alerts, enrich
 
 CONTAINERS = {
     "aggregates": {"partition_key": "/card_id", "ttl": "7 days", "throughput": "400 RU/s",
-                   "indexing": "all paths except /location/*", "asa_output": "CosmosAggregates"},
+                   "indexing": "all paths except /location/*", "asa_output": "CosmosCardWindows, CosmosCategoryTrends, CosmosTransactions"},
     "fraud_alerts": {"partition_key": "/card_id", "ttl": "30 days", "throughput": "400 RU/s",
-                     "indexing": "all paths except /location/*", "asa_output": "CosmosFraudAlerts"},
+                     "indexing": "all paths except /location/*", "asa_output": "CosmosVelocityAlerts, CosmosSlowVelocityAlerts, CosmosAmountAlerts"},
     "dead_letter": {"partition_key": "/ingestion_date", "ttl": "none (audit)", "throughput": "400 RU/s",
                     "indexing": "all paths", "asa_output": "CosmosDeadLetter"},
 }
