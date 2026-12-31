@@ -5,8 +5,8 @@ import { pref, setPref } from '../prefs.js';
 import { renderExplorer } from './threshold.js';
 
 const STEP_KEYS = { 0: null, 1: 'dead_letter', 2: 'card_windows', 3: 'category_trends', 4: 'velocity', 5: 'high_amount', 6: 'enriched' };
-const STEP_OUT = { 0: 'query 5', 1: 'dead_letter', 2: 'aggregates', 3: 'aggregates', 4: 'fraud_alerts', 5: 'fraud_alerts', 6: 'aggregates' };
-const WINDOWS = { 0: 'hopping 10 min / 1 min', 1: 'filter', 2: 'tumbling 1 min', 3: 'hopping 5 min / 1 min', 4: 'sliding 5 min', 5: 'join to CategoryAvg (1 row)', 6: 'reference join' };
+const STEP_OUT = { 0: 'queries 2-6', 1: 'dead_letter', 2: 'aggregates', 3: 'aggregates', 4: 'fraud_alerts', 5: 'fraud_alerts', 6: 'aggregates' };
+const WINDOWS = { 0: 'filter + LAG 10 min', 1: 'filter', 2: 'tumbling 1 min', 3: 'hopping 5 min / 1 min', 4: 'sliding 5 min', 5: 'join to CategoryAvg (1 row)', 6: 'reference join' };
 let refs = {}, tab = 'steps', sql = '';
 const opened = new Set();
 
@@ -78,7 +78,7 @@ function summary(d) {
   return h('div', { class: 'grid g5' },
     stat('Events in', num(d.stages.ingested), 'from EventHubInput', 'login'),
     stat('Dead-lettered', num(d.stages.dead_letter), 'query 1', 'report'),
-    stat('Valid events', num(d.stages.valid), 'feed queries 2-6', 'verified'),
+    stat('Payments', num(d.stages.valid), num(d.stages.duplicates_removed) + ' re-sent copies removed · feeds queries 2-6', 'verified'),
     stat('Timestamps adjusted', num((adj.late_arrival || 0) + (adj.out_of_order || 0)), num(adj.late_arrival || 0) + ' late · ' + num(adj.out_of_order || 0) + ' out of order', 'history'),
     stat('Watermark', time(d.watermark), 'windows close at this point', 'water'));
 }

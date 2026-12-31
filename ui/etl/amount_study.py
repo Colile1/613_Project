@@ -58,7 +58,7 @@ def run(cards, seed, folder):
         s.clock = START   # fixed start: window boundaries line up the same way every run
         s.advance(1200)
         events, result = s.result()
-        valid = [e for e in events if transform.is_valid(e)]
+        valid = transform.payments(events)
         spikes = {e["transaction_id"] for e in valid if e.get("_fraud_injected")}
         out = {}
         for key, _, alert_fn, join_fn in VARIANTS:

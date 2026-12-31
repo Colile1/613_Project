@@ -1,7 +1,8 @@
 # transform.py : TRANSFORM stage, part 1 (Azure Stream Analytics model)
 # Applies the ASA job's time policies (late-arrival and out-of-order tolerance,
-# "Adjust" action), then runs query steps 1-3 of asa/query.sql:
-# dead-letter routing, 1-min tumbling per card, 5-min hopping per category.
+# "Adjust" action), then runs query steps 0-3 of asa/query.sql: the shared
+# Payments step (valid events, re-sends removed), dead-letter routing, 1-min
+# tumbling per card, 5-min hopping per category.
 
 from collections import defaultdict
 from datetime import timedelta
@@ -15,6 +16,8 @@ DEFAULT_POLICY = {
     "velocity_window_s": 300,     # query step 4: SlidingWindow(minute, 5)
     "amount_multiplier": 3.0,     # query step 5: amount > 3 x rolling avg
 }
+
+DUPLICATE_MEMORY = timedelta(minutes=10)      # query step 0: LIMIT DURATION(minute, 10)
 
 
 # Pure function: ASA dead-letter predicate (query step 1).
@@ -30,7 +33,7 @@ def dead_letter_detail(ev):
     return None
 
 
-# Pure function: ASA validity predicate used by steps 2-6 (the inverse of step 1).
+# Pure function: ASA validity predicate of the Payments step (the inverse of step 1).
 def is_valid(ev):
     return dead_letter_detail(ev) is None
 
@@ -59,6 +62,20 @@ def watermark(events, policy):
     if not events:
         return None
     return max(ev["_ts"] for ev in events) - timedelta(seconds=policy["out_of_order_tolerance_s"])
+
+
+# Pure function: query step 0, Payments - valid events without re-sends, in arrival order.
+# Mirrors LAG(transaction_id) OVER (PARTITION BY transaction_id LIMIT DURATION(minute, 10)) IS NULL:
+# an event is dropped when the same transaction was already seen in the 10 minutes
+# before it. Events with equal timestamps are taken in arrival order, as in ASA.
+def payments(events):
+    last_seen, repeats = {}, set()
+    for ev in sorted((e for e in events if is_valid(e)), key=lambda e: e["_ts"]):
+        before = last_seen.get(ev["transaction_id"])
+        if before is not None and ev["_ts"] - before <= DUPLICATE_MEMORY:
+            repeats.add(id(ev))
+        last_seen[ev["transaction_id"]] = ev["_ts"]
+    return [ev for ev in events if is_valid(ev) and id(ev) not in repeats]
 
 
 # Pure function: query step 1 - dead-letter documents.

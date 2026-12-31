@@ -127,13 +127,15 @@ This was decided in two steps on 2026-10-15. First, the baseline moved from the 
 
 The figures in sections 4 to 6 are from the original run on 2026-10-15. The two results files always hold the latest run.
 
-**2026-12-31, duplicates became exact re-sends.** The simulator used to give a "duplicate" a new card and amount, so it was really a new payment with a reused id. A duplicate is now an identical copy that arrives later, in `simulator/producer.py` and `ui/etl/generator.py`. Both studies were re-run on the corrected traffic. Both decisions stand:
+**2026-12-31, duplicates became exact re-sends.** The simulator used to give a "duplicate" a new card and amount, so it was really a new payment with a reused id. A duplicate is now an identical copy that arrives later, in `simulator/producer.py` and `ui/etl/generator.py`. Velocity noise rose, because a re-sent payment now lands on the same card and was counted twice.
 
-| Rule at 5 000 cards | Original run | Corrected duplicates |
-|---|---|---|
-| Velocity: noise | 0.14% | 0.21% |
-| Velocity: attacks caught | 100% | 100% |
-| High amount: spikes caught | 97% | 99% |
-| High amount: false alerts | 0.07% | 0.07% |
+**2026-12-31, duplicates removed before the rules.** Queries 2 to 6 now read a shared `Payments` step (query 0), which drops a `transaction_id` already seen in the last 10 minutes with `LAG ... LIMIT DURATION(minute, 10)`. `ISFIRST` was considered and rejected: its intervals are fixed like tumbling windows, so a copy that arrives just after a boundary would be kept. A copy that arrives more than 10 minutes after the original is still counted.
 
-Velocity noise rose because a re-sent payment now lands on the same card and is counted twice.
+Both decisions stand on both runs:
+
+| Rule at 5 000 cards | Original run | Exact re-sends, counted twice | Exact re-sends, removed (deployed) |
+|---|---|---|---|
+| Velocity: noise | 0.14% | 0.21% | 0.13% |
+| Velocity: attacks caught | 100% | 100% | 100% |
+| High amount: spikes caught | 97% | 99% | 99% |
+| High amount: false alerts | 0.07% | 0.07% | 0.07% |

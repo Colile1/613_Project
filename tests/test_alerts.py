@@ -46,7 +46,7 @@ def test_amount_rule_ignores_other_categories_and_has_no_baseline_at_the_start(e
 
 def test_category_baseline_matches_the_deployed_rule(ctx):
     events, result = ctx.session.result()
-    valid = [e for e in events if transform.is_valid(e)]
+    valid = transform.payments(events)
     by_id = {(e["transaction_id"], e["amount"]): e for e in valid}
     for doc in result["collections"]["high_amount"]:
         ev = by_id[(doc["transaction_id"], doc["amount"])]

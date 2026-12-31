@@ -9,29 +9,53 @@
 --   CosmosDeadLetter  → Cosmos DB container: dead_letter
 --
 -- Time handling:
---   TIMESTAMP BY event_time  — use event time for all windows
+--   TIMESTAMP BY event_time  — use event time for all windows (steps that read
+--                              Payments inherit it)
 --   Late arrival tolerance:  2 minutes  (ASA job config)
 --   Out-of-order tolerance:  30 seconds (ASA job config)
 -- ============================================================
 
 
--- ── 0. SHARED STEP: CategoryAvg (used by query 5) ───────────────────────────
--- Stream Analytics requires every WITH step before the first SELECT ... INTO,
--- so the pre-aggregated category baseline for query 5 lives here.
--- One row per merchant category per minute: AVG(amount) over the last 10 min.
+-- ── 0. SHARED STEPS: Payments and CategoryAvg ────────────────────────────────
+-- Stream Analytics requires every WITH step before the first SELECT ... INTO.
+--
+-- Payments: valid events with re-sends removed. Queries 2 to 6 all read it, so
+-- a payment that a client sends twice is counted once everywhere. LAG looks back
+-- 10 minutes for the same transaction_id; events with the same event_time are
+-- processed in arrival order, so the first copy is the one that stays.
+--
+-- CategoryAvg (used by query 5): one row per merchant category per minute,
+-- AVG(amount) over the last 10 minutes.
 
-WITH CategoryAvg AS (
+WITH Payments AS (
     SELECT
+        transaction_id,
+        card_id,
+        merchant_id,
         merchant_category,
-        AVG(amount)                 AS category_avg,
-        COUNT(*)                    AS category_count,
-        System.Timestamp()          AS window_end
+        amount,
+        currency,
+        event_time,
+        ingestion_time,
+        is_duplicate,
+        sequence_number,
+        EventEnqueuedUtcTime,
+        EventProcessedUtcTime
     FROM EventHubInput TIMESTAMP BY event_time
     WHERE
         transaction_id IS NOT NULL
         AND card_id IS NOT NULL
         AND merchant_category IS NOT NULL
         AND amount > 0
+        AND LAG(transaction_id) OVER (PARTITION BY transaction_id LIMIT DURATION(minute, 10)) IS NULL
+),
+CategoryAvg AS (
+    SELECT
+        merchant_category,
+        AVG(amount)                 AS category_avg,
+        COUNT(*)                    AS category_count,
+        System.Timestamp()          AS window_end
+    FROM Payments
     GROUP BY merchant_category, HoppingWindow(minute, 10, 1)
 )
 
@@ -81,12 +105,7 @@ SELECT
     System.Timestamp()          AS window_end,
     DATEADD(minute, -1, System.Timestamp()) AS window_start
 INTO CosmosAggregates
-FROM EventHubInput TIMESTAMP BY event_time
-WHERE
-    transaction_id IS NOT NULL
-    AND card_id IS NOT NULL
-    AND merchant_category IS NOT NULL
-    AND amount > 0
+FROM Payments
 GROUP BY card_id, TumblingWindow(minute, 1);
 
 
@@ -100,12 +119,7 @@ SELECT
     AVG(amount)                 AS avg_amount_zar,
     System.Timestamp()          AS window_end
 INTO CosmosAggregates
-FROM EventHubInput TIMESTAMP BY event_time
-WHERE
-    transaction_id IS NOT NULL
-    AND card_id IS NOT NULL
-    AND merchant_category IS NOT NULL
-    AND amount > 0
+FROM Payments
 GROUP BY merchant_category, HoppingWindow(minute, 5, 1);
 
 
@@ -121,12 +135,7 @@ SELECT
     'VELOCITY'                  AS alert_type,
     'High transaction frequency detected' AS alert_description
 INTO CosmosFraudAlerts
-FROM EventHubInput TIMESTAMP BY event_time
-WHERE
-    transaction_id IS NOT NULL
-    AND card_id IS NOT NULL
-    AND merchant_category IS NOT NULL
-    AND amount > 0
+FROM Payments
 GROUP BY card_id, SlidingWindow(minute, 5)
 HAVING COUNT(*) > 5;
 
@@ -143,7 +152,6 @@ HAVING COUNT(*) > 5;
 -- compares it with one, so query 5 no longer competes with queries 1-6 for SUs.
 -- CategoryAvg is defined at the top of the file (step 0): ASA requires WITH first.
 
-
 SELECT
     curr.card_id,
     curr.transaction_id,
@@ -158,16 +166,11 @@ SELECT
     'HIGH_AMOUNT'                           AS alert_type,
     'Transaction amount exceeds 3x its category 10-min average' AS alert_description
 INTO CosmosFraudAlerts
-FROM EventHubInput curr TIMESTAMP BY curr.event_time
+FROM Payments curr
 JOIN CategoryAvg a
     ON curr.merchant_category = a.merchant_category
     AND DATEDIFF(second, a, curr) BETWEEN 0 AND 59
-WHERE
-    curr.transaction_id IS NOT NULL
-    AND curr.card_id IS NOT NULL
-    AND curr.merchant_category IS NOT NULL
-    AND curr.amount > 0
-    AND curr.amount > 3 * a.category_avg;
+WHERE curr.amount > 3 * a.category_avg;
 
 
 -- ── 6. REFERENCE JOIN: Enrich transactions with card metadata ─────────────
@@ -196,11 +199,6 @@ SELECT
         ELSE 'NORMAL'
     END                         AS credit_flag
 INTO CosmosAggregates
-FROM EventHubInput e TIMESTAMP BY e.event_time
+FROM Payments e
 JOIN CardMetadata r
-    ON e.card_id = r.card_id
-WHERE
-    e.transaction_id IS NOT NULL
-    AND e.card_id IS NOT NULL
-    AND e.merchant_category IS NOT NULL
-    AND e.amount > 0;
+    ON e.card_id = r.card_id;

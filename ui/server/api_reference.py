@@ -18,10 +18,10 @@ def reference(ctx, q):
     return {"total": len(rows), "cards": len(ctx.session.metadata), "tiers": tiers, "rows": rows[offset:offset + limit]}
 
 
-# GET /api/threshold - velocity threshold sweep over the session's valid events
+# GET /api/threshold - velocity threshold sweep over the session's payments
 def threshold_view(ctx, q):
     events, result = ctx.session.result()
-    valid = [e for e in events if transform.is_valid(e) and not e.get("_lab")]
+    valid = [e for e in transform.payments(events) if not e.get("_lab")]
     data = threshold.sweep(valid)
     data["current"] = {"threshold": ctx.session.policy["velocity_threshold"], "window_s": ctx.session.policy["velocity_window_s"]}
     data["rate"] = ctx.session.config["rate"]

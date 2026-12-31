@@ -15,9 +15,9 @@ def ratio(a, b):
     return a / b if b else None
 
 
-# Pure function: events the rules can be judged on (valid, past the watermark, not from the Fraud Lab).
+# Pure function: events the rules can be judged on (query payments, past the watermark, not from the Fraud Lab).
 def judged(events, wm):
-    return [ev for ev in events if transform.is_valid(ev) and not ev.get("_lab") and (wm is None or ev["_ts"] <= wm)]
+    return [ev for ev in transform.payments(events) if not ev.get("_lab") and (wm is None or ev["_ts"] <= wm)]
 
 
 # Pure function: velocity rule against card-testing attacks. Recall counts attacks;

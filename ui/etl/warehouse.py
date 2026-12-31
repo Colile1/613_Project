@@ -28,18 +28,19 @@ COLLECTIONS = [
 ]
 
 
-# Pure function: runs ASA steps 1-6 and returns every output collection.
+# Pure function: runs ASA steps 0-6 and returns every output collection.
 def run_pipeline(events, policy, metadata):
     transform.apply_time_policy(events, policy)
     wm = transform.watermark(events, policy)
-    valid = [ev for ev in events if transform.is_valid(ev)]
+    valid, dead = transform.payments(events), transform.dead_letters(events)
     groups = alerts.by_card(valid)
     return {
         "watermark": wm,
         "valid_count": len(valid),
+        "duplicates_removed": len(events) - len(dead) - len(valid),
         "adjusted": Counter(ev["_adjusted"] for ev in events if ev["_adjusted"]),
         "collections": {
-            "dead_letter": transform.dead_letters(events),
+            "dead_letter": dead,
             "card_windows": transform.tumbling_per_card(valid, wm),
             "category_trends": transform.hopping_per_category(valid, wm),
             "velocity": alerts.velocity_alerts(groups, policy["velocity_threshold"], wm, policy["velocity_window_s"]),

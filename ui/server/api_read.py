@@ -18,7 +18,7 @@ def public_event(ev):
 def stage_counts(events, result):
     per_collection, per_container = warehouse.counts(result)
     return {"extracted": len(events), "ingested": len(events), "dead_letter": per_collection["dead_letter"],
-            "valid": result["valid_count"], "alerts": per_collection["velocity"] + per_collection["high_amount"],
+            "valid": result["valid_count"], "duplicates_removed": result["duplicates_removed"], "alerts": per_collection["velocity"] + per_collection["high_amount"],
             "collections": per_collection, "containers": per_container}
 
 

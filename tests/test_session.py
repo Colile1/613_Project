@@ -2,6 +2,7 @@
 
 from tests.conftest import make_context
 from ui.etl.session import PipelineSession
+from ui.etl.warehouse import run_pipeline
 from ui.storage.db import Database
 
 HIDDEN = {"_ts", "_offset", "_adjusted"}
@@ -34,9 +35,10 @@ def test_session_stops_at_its_event_limit(ctx):
     assert ctx.session.elapsed == before
 
 
-def test_every_event_is_either_valid_or_dead_lettered(ctx):
+def test_every_event_is_a_payment_a_duplicate_or_dead_lettered(ctx):
     events, result = ctx.session.result()
-    assert result["valid_count"] + len(result["collections"]["dead_letter"]) == len(events)
+    assert result["valid_count"] + result["duplicates_removed"] + len(result["collections"]["dead_letter"]) == len(events)
+    assert result["duplicates_removed"] > 10
 
 RESEND_CHANGES = {"ingestion_time", "is_duplicate", "sequence_number"}
 
@@ -56,3 +58,15 @@ def test_events_can_be_resent_after_the_pipeline_has_read_them(ctx):
     ctx.session.update("config", {"duplicate_prob": 0.2})
     ctx.session.advance(20)
     assert sum(e["is_duplicate"] for e in ctx.session.events[-150:]) > 5
+
+
+def test_resending_every_payment_changes_no_window_spend_or_alert(ctx):
+    ctx.session.update("config", {"attack_prob": 0.1})
+    ctx.session.advance(90)
+    policy, cards = ctx.session.policy, ctx.session.metadata
+    originals = [e for e in ctx.session.events if not e["is_duplicate"]]
+    twice = [copy for e in originals for copy in (dict(e), {**e, "is_duplicate": True})]
+    once, doubled = (run_pipeline(events, policy, cards)["collections"] for events in (originals, twice))
+    assert len(once["enriched"]) > 1000 and once["velocity"] and once["high_amount"]
+    for key in ("card_windows", "category_trends", "velocity", "high_amount", "enriched"):
+        assert doubled[key] == once[key], key

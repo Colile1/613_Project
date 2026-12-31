@@ -56,7 +56,7 @@ function health(d) {
       stat('Events ingested', num(k.events_ingested), null, 'move_to_inbox'),
       stat('Late arrivals (> 5 min)', num(k.late_arrivals), 'timestamp adjusted by ASA', 'schedule'),
       stat('Out-of-order events', num(k.out_of_order), '30-120 s behind', 'swap_vert'),
-      stat('Duplicates', num(k.duplicates), 'not removed by the query', 'content_copy')),
+      stat('Duplicates', num(k.duplicates), 'removed before the windows and rules', 'content_copy')),
     h('div', { class: 'grid g2' },
       card('Dead-letter events over time', 'Per minute', lineChart({ series: [{ name: 'Dead-letter events', color: '--s2', points: d.dead_letter_per_minute }], empty: 'No dead-letter events. Raise "Malformed events" in Extract to see this path.' })),
       card('Invalid event breakdown', 'dead_letter_detail', barChart({ items: d.reasons, color: '--s2', empty: 'No invalid events.' }))),
@@ -87,8 +87,7 @@ async function cardDetail() {
     card('Transaction amounts over time', null, lineChart({ series: [{ name: 'Amount', color: '--s1', points: d.transactions.map((t) => ({ t: t.event_time, v: t.amount })) }], fmtY: (v) => zar(v) })),
     card('All transactions for this card', 'NEAR_LIMIT rows separate genuine big spenders from fraud',
       table([{ key: 'event_time', label: 'Event time', fmt: time }, { key: 'merchant_id', label: 'Merchant' }, { key: 'merchant_category', label: 'Category' },
-        { key: 'amount', label: 'Amount', num: true, fmt: zar }, { key: 'credit_flag', label: 'Credit flag', fmt: (v) => chip(v, v === 'NEAR_LIMIT' ? 'bad' : '') },
-        { key: 'is_duplicate', label: 'Duplicate', fmt: (v) => (v ? 'yes' : '') }], d.transactions.slice().reverse(), { rowClass: (r) => (r.credit_flag === 'NEAR_LIMIT' ? 'flag' : '') })));
+        { key: 'amount', label: 'Amount', num: true, fmt: zar }, { key: 'credit_flag', label: 'Credit flag', fmt: (v) => chip(v, v === 'NEAR_LIMIT' ? 'bad' : '') }], d.transactions.slice().reverse(), { rowClass: (r) => (r.credit_flag === 'NEAR_LIMIT' ? 'flag' : '') })));
 }
 
 async function exportPowerBI() {

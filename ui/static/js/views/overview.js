@@ -8,7 +8,7 @@ let refs = {};
 const STAGES = [
   { key: 'extract', step: 'Step 1 · Extract', name: 'Data sources', tech: 'Python simulator · producer.py', icon: 'input', metric: (s) => s.extracted, unit: 'events generated' },
   { key: 'ingest', step: 'Step 2 · Ingest', name: 'Event Hubs', tech: 'transactions · 4 partitions · key card_id', icon: 'move_to_inbox', metric: (s) => s.ingested, unit: 'events ingested' },
-  { key: 'transform', step: 'Step 3 · Transform', name: 'Stream Analytics', tech: '6 queries · TIMESTAMP BY event_time', icon: 'transform', metric: (s) => s.valid, unit: 'valid events' },
+  { key: 'transform', step: 'Step 3 · Transform', name: 'Stream Analytics', tech: '6 queries · TIMESTAMP BY event_time', icon: 'transform', metric: (s) => s.valid, unit: 'payments' },
   { key: 'warehouse', step: 'Step 4 · Load', name: 'Cosmos DB warehouse', tech: 'fraud_pipeline · 3 containers', icon: 'database', metric: (s) => Object.values(s.containers).reduce((a, b) => a + b, 0), unit: 'documents stored' },
   { key: 'analytics', step: 'Step 5 · Analyse', name: 'Power BI report', tech: '3 pages + drill-through', icon: 'monitoring', metric: (s) => s.alerts, unit: 'fraud alerts raised' },
 ];

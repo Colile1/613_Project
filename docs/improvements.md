@@ -31,7 +31,7 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 |---|---|---|---|
 | 12 | Catch slow card testing | Payments spaced a minute apart get past the velocity rule, as the Fraud Lab shows. Add a longer second window and measure its false alerts | Medium |
 | 13 | Make duplicates real duplicates | A "duplicate" reuses the transaction id but gets a new card and amount, in both the simulator and the local engine. A true re-send is identical. Fixing it means re-running both studies | Done: re-sends are exact copies, both studies re-run |
-| 14 | Remove duplicates in the pipeline | Duplicates are counted twice in spend and in the velocity rule | Medium |
+| 14 | Remove duplicates in the pipeline | Duplicates are counted twice in spend and in the velocity rule | Done: query 0 drops a repeated transaction id |
 | 15 | Run the Azure version once, end to end | The Azure code has not been proven by a full run. One recorded run gives real latency and cost figures | Medium, uses credit |
 | 16 | Compare the rules with a simple model | Shows whether machine learning earns its complexity here | Medium |
 | 17 | Test on public card data | All scores come from fraud the simulator invented | Large |

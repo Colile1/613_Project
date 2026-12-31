@@ -60,7 +60,7 @@ All of these figures come from simulated fraud with known labels, over three ran
 
 ## What I would build next
 
-A second, longer velocity window; removing duplicate payments before the rules run; one recorded Azure run with real latency and cost; and a comparison with a simple model. The full ranked list is in [improvements](docs/improvements.md).
+A second, longer velocity window; one recorded Azure run with real latency and cost; and a comparison with a simple model. The full ranked list is in [improvements](docs/improvements.md).
 
 ## Run it yourself
 

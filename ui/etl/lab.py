@@ -108,7 +108,7 @@ def explain(events, result, policy, run_id):
     card = mine[0]["card_id"]
     velocity = {d["id"].rsplit("_", 1)[1] for d in docs["velocity"] if d["card_id"] == card}
     amount_ids = {d["transaction_id"] for d in docs["high_amount"] if d["card_id"] == card}
-    closest, base = closest_to_limit([ev for ev in events if transform.is_valid(ev)], good)
+    closest, base = closest_to_limit(transform.payments(events), good)
     rows = [{"n": i + 1, "event_time": ev["event_time"], "amount": ev["amount"], "category": ev["merchant_category"],
              "dead_letter": transform.dead_letter_detail(ev), "velocity": str(ev["sequence_number"]) in velocity,
              "high_amount": ev["transaction_id"] in amount_ids and ev["transaction_id"] is not None}

@@ -6,6 +6,7 @@ import pytest
 
 from tests.conftest import START
 from ui.etl import transform
+from ui.etl.generator import iso
 from ui.etl.transform import DEFAULT_POLICY
 
 
@@ -37,6 +38,29 @@ def test_malformed_events_go_to_dead_letter(event, field, value, reason):
     events = transform.apply_time_policy([event(**{field: value})], DEFAULT_POLICY)
     assert [d["dead_letter_detail"] for d in transform.dead_letters(events)] == [reason]
     assert not transform.is_valid(events[0])
+
+
+def resent(original, at, **fields):
+    return {**original, "is_duplicate": True, "sequence_number": original["sequence_number"] + 1000,
+            "ingestion_time": iso(START + timedelta(seconds=at)), **fields}
+
+
+def test_resent_payment_is_counted_once(event):
+    first = event(at=5)
+    events = transform.apply_time_policy([first, event(at=6), resent(first, 9), resent(first, 12)], DEFAULT_POLICY)
+    assert transform.payments(events) == events[:2]
+
+
+def test_same_id_after_the_ten_minute_memory_is_kept(event):
+    first = event(at=0)
+    edge, after = event(at=600, transaction_id=first["transaction_id"]), event(at=1200.001, transaction_id=first["transaction_id"])
+    events = transform.apply_time_policy([first, edge, after], DEFAULT_POLICY)
+    assert transform.payments(events) == [first, after]
+
+
+def test_malformed_events_are_not_payments(event):
+    events = transform.apply_time_policy([event(at=1, card_id=None), event(at=2)], DEFAULT_POLICY)
+    assert transform.payments(events) == events[1:]
 
 
 def test_tumbling_window_counts_each_event_once_and_waits_for_the_watermark(event):

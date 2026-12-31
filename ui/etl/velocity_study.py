@@ -43,7 +43,7 @@ def run(cards, rate, seconds, window_s, rule, seed, folder):
         s.clock = START   # fixed start: window boundaries line up the same way every run
         s.advance(seconds)
         events, _ = s.result()
-        valid = [e for e in events if transform.is_valid(e)]
+        valid = transform.payments(events)
         counts = threshold.window_counts(valid, window_s)
         normal = sorted(c for c, a in counts if a is None)
         result = threshold.score(counts, rule)
