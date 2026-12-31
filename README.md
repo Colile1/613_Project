@@ -58,7 +58,7 @@ The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, 
 
 ## Decisions worth asking about
 
-**Run the backend in the visitor's browser.** Free servers sleep, and this backend can start processes on its host. Moving the engine into WebAssembly removed the server, its cost and its attack surface, with one codebase for both editions. The price is speed, so sessions are capped at 20 000 events. [Decision record](docs/decisions/browser_edition.md)
+**Run the backend in the visitor's browser.** Free servers sleep, and this backend can start processes on its host. Moving the engine into WebAssembly removed the server, its cost and its attack surface, with one codebase for both editions. The price is speed: at the limit of 40 000 events, a refresh takes about two seconds. [Decision record](docs/decisions/browser_edition.md)
 
 **Fix the test data, not the rule.** The velocity rule first fired on 98% of normal payments. The rule was sound: the simulator spread its traffic over only 50 cards. With 5 000 cards the same rule fires on 0.13% of normal payments and caught every simulated attack. [Decision record](docs/decisions/velocity_rule.md)
 

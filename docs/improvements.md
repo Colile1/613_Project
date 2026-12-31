@@ -44,9 +44,13 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 
 | # | Improvement | Why it matters | Effort |
 |---|---|---|---|
-| 19 | Process events incrementally | Every refresh recomputes all windows. Incremental state would lift the 20 000-event limit | Large |
-| 20 | Move `todo.md`, `log.md`, `rules.md` and `0.ps1` out of the root | Working notes are the first thing a visitor sees in the file list | Small |
+| 19 | Lift the 20 000-event limit | Every refresh recomputes all windows, which seemed to need a rewrite | Done without one: reading dates took half of the time. The limit is 40 000 now |
+| 20 | Move old commands and coding rules out of the root | Working notes are the first thing a visitor sees in the file list | Done: now in `infra/` and `docs/` |
 | 21 | Host the runtime and fonts with the site | Removes the dependency on jsDelivr and Google Fonts | Small, adds about 13 MB |
 | 27 | Read Excel files in Check payments | Many people have a workbook, not a CSV. Today the page tells them how to save one as CSV | Small |
+| 28 | Check several files together | One month has too little history to say what is usual for a card | Small |
+| 29 | Flag payments outside opening hours | A shop owner knows when nobody should be paying | Small |
+| 30 | Review with the keyboard | Working through many alerts with a mouse is slow | Small |
+| 31 | Install the app and use it offline | It proves that files stay on the device, and it works on a bad connection | Medium |
 | 22 | Full accessibility audit | Keyboard focus, labels and reduced motion are handled. A screen-reader pass is still needed | Small |
 | 23 | Validate the Azure side in CI | Catches infrastructure and query mistakes without deploying or paying | Done: templates compile, `asa/check_query.py` compares both engines |

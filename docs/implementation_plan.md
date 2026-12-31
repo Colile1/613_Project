@@ -14,7 +14,7 @@ Item numbers refer to `improvements.md`. Each step leaves the app working.
 | 6 | Detection quality | 7 | The scorecard's alert counts equal the warehouse's alert counts | Done |
 | 7 | Tests, build script, CI | 8, 9, 10 | All tests pass locally; breaking a rule on purpose makes them fail | Done |
 | 8 | README, journeys, decision record, licence | 4, 11 | A stranger can say what it is within two minutes | Done |
-| 9 | Go live | 1 | The journeys pass against the public address | Done, except step 5 below |
+| 9 | Go live | 1 | The journeys pass against the public address | Done |
 
 ### Step 9: go live
 
@@ -56,6 +56,17 @@ Until now the app could only check payments it invented. This release lets a per
 | 6 | Test the rules on public card data | 17 | A results table, or a written reason why no public dataset fits | Done: 25 of 26 stolen cards found in unseen weeks, 1.23% of honest payments flagged |
 
 The live-stream engine is not reused for files. Its amount rule compares a payment with the last 10 minutes of its category, and a small shop often has no other payment in that time.
+
+## Release 5: every free improvement
+
+| Step | Work | Items | Done when | Status |
+|---|---|---|---|---|
+| 1 | Make the live engine faster | 19 | Same documents as before; 40 000 events stay responsive in the browser | Done |
+| 2 | Move working notes out of the root | 20 | A visitor sees the README, not old commands | Done |
+| 3 | Excel files, separate debit columns, several files in one check | 27, 28 | A workbook and a CSV of the same payments give the same alerts | Open |
+| 4 | Opening-hours rule, keyboard review | 29, 30 | A review can be finished without a mouse | Open |
+| 5 | Host the runtime and fonts with the site; install it and use it offline | 21, 31 | The site opens with the network off, and asks no other server for anything | Open |
+| 6 | Automated accessibility check on every page | 22 | No serious problem on any page, in CI | Open |
 
 ## Not planned
 

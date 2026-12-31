@@ -19,7 +19,7 @@ ctx = None
 
 
 class BrowserSession(PipelineSession):
-    max_events = 20000      # WebAssembly is slower than desktop Python; this keeps pages responsive
+    max_events = 40000      # as in the local app
     carry = 0.0
 
     # Marks the clock as running; the worker's timer does the work.

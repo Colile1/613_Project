@@ -73,7 +73,7 @@ def get_log(limit=10):
     return {"entries": entries[::-1][:limit], "count": len(entries)}
 
 
-# Output logic: appends a What/Why/Impact entry in the format rules.md asks for.
+# Output logic: appends a What/Why/Impact entry in the format docs/coding_rules.md asks for.
 def add_entry(title, what, why, impact):
     if not (title.strip() and what.strip()):
         return {"error": "A title and 'What was done' are required."}

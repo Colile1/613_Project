@@ -1,4 +1,4 @@
-// tracking.js : Tools > Tracking - tick todo.md items and add log.md entries (rules.md format).
+// tracking.js : Tools > Tracking - tick todo.md items and add log.md entries (docs/coding_rules.md format).
 import { h, icon, clear, card, snackbar } from '../ui.js';
 import { get, post } from '../api.js';
 
@@ -22,7 +22,7 @@ export async function renderTracking(box) {
             const r = await post('/api/tools/todo/set', { line: it.line, text: it.text, done: e.target.checked });
             if (r.error) { snackbar(r.error); redraw(); }
           } }), h('span', { style: { textDecoration: it.done ? 'line-through' : 'none', opacity: it.done ? 0.7 : 1 } }, it.text)))))))),
-    card('log.md', `${log.count} entries - new entries use the What / Why / Impact format from rules.md`, h('div', { class: 'grid' },
+    card('log.md', `${log.count} entries - new entries use the What / Why / Impact format from docs/coding_rules.md`, h('div', { class: 'grid' },
       f.title, f.what, f.why, f.impact,
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: async () => {
         const r = await post('/api/tools/log/add', { title: f.title.value, what: f.what.value, why: f.why.value, impact: f.impact.value });

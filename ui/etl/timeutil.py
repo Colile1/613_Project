@@ -3,15 +3,20 @@
 
 from datetime import datetime, timezone, timedelta
 
+STAMP = "%Y-%m-%dT%H:%M:%S.%fZ"
+
 
 # Pure function: parses the simulator's ISO8601 "...Z" string to an aware datetime.
 def parse_iso(text):
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
+    try:
+        return datetime.fromisoformat(text[:-1] + "+00:00")      # about ten times faster than strptime
+    except ValueError:      # Python 3.10 reads only 3 or 6 decimals this way
+        return datetime.strptime(text, STAMP).replace(tzinfo=timezone.utc)
 
 
 # Pure function: formats a window boundary (whole seconds) as ISO8601.
 def iso_s(dt):
-    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt.isoformat(timespec="seconds")[:19] + "Z"
 
 
 # Pure function: floors a datetime to the start of its minute.

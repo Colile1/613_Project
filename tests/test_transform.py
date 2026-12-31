@@ -1,11 +1,11 @@
 # Event-time handling, dead-letter routing and windows (query steps 1-3).
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from tests.conftest import START
-from ui.etl import transform
+from ui.etl import timeutil, transform
 from ui.etl.generator import iso
 from ui.etl.transform import DEFAULT_POLICY
 
@@ -72,3 +72,10 @@ def test_tumbling_window_counts_each_event_once_and_waits_for_the_watermark(even
 def test_hopping_window_puts_each_event_in_five_windows(event):
     events = transform.apply_time_policy([event(at=5)], DEFAULT_POLICY)
     assert len(transform.hopping_per_category(events, START + timedelta(minutes=30))) == 5
+
+
+def test_fast_date_reading_equals_the_strict_format():
+    for text in ("2026-01-01T12:00:00.000Z", "2026-12-31T23:59:59.999Z", "2024-02-29T00:00:00.123456Z", "2026-01-01T12:00:00.5Z"):
+        assert timeutil.parse_iso(text) == datetime.strptime(text, timeutil.STAMP).replace(tzinfo=timezone.utc)
+    with pytest.raises(ValueError):
+        timeutil.parse_iso("yesterday")

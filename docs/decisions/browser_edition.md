@@ -28,7 +28,7 @@ The control centre was written for one person on one computer. It keeps one shar
 ## Consequences
 
 - **No threads.** The worker calls `tick()` twice a second instead of using a background thread.
-- **Sessions are capped at 20 000 events** instead of 40 000, because WebAssembly is slower.
+- **WebAssembly is slower than desktop Python.** Sessions were first capped at 20 000 events. Half of the time went on one slow way of reading dates; with that replaced (1 January 2027) the limit is 40 000, as in the local app, and a full refresh takes about two seconds.
 - **Routes are split into two groups.** `SHARED_*` run in both editions. `LOCAL_*` run only on your own computer; the browser engine refuses them, and a test checks every one.
 - **SQLite uses an in-memory journal** in the browser, because write-ahead logging needs shared memory. The database file is copied to IndexedDB every 10 seconds and when the tab is hidden, so a crash can lose up to 10 seconds.
 - **It depends on the jsDelivr CDN** for a pinned Pyodide version. If that is blocked, the start-up screen says so and links to the repository.
