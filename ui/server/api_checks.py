@@ -62,7 +62,7 @@ def store(ctx, name, text, mapping=None, days_first=None):
     table = table_of(text)
     facts = read_payments(table, mapping or columns.guess(table), days_first)
     payments = facts.pop("payments")
-    return {"ok": True, "id": checks.add(ctx.db, name, rules.DEFAULTS, {**facts, "count": len(payments)}, payments)}
+    return {"ok": True, "id": checks.add(ctx.db, name, rules.starting_settings(payments), {**facts, "count": len(payments)}, payments)}
 
 
 # POST /api/checks/import {name, text, mapping, days_first}

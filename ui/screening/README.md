@@ -13,6 +13,7 @@ no database, no network. `ui/server/api_checks.py` connects it to `ui/storage/ch
 | `rules.py` | Many payments in 5 or 10 minutes, unusual amount, same payment twice |
 | `cases.py` | Groups flagged payments per card, explains them and shows the payments around them |
 | `tuning.py` | What other limits would have done to the alerts already decided |
+| `public_study.py` | Scores the limits on public card data (run by hand, needs the download) |
 | `sample.py` | A made-up month at a corner shop, to try it without a file |
 
 The velocity rules count exactly like the live pipeline (`tests/test_screening_rules.py` compares them). The amount rule

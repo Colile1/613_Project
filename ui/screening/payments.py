@@ -4,7 +4,7 @@
 from ui.screening.columns import FIELDS
 from ui.screening.masking import CardLabels, hide_numbers, is_shortened
 from ui.screening.reader import FileProblem
-from ui.screening.values import day_first, decimal_mark, parse_amount, parse_moment, tidy
+from ui.screening.values import day_first, decimal_mark, either_order, parse_amount, parse_moment, tidy
 
 MAX_PAYMENTS = 50000
 ONE_CARD = "All payments"
@@ -32,7 +32,7 @@ def conventions(rows, columns, days_first=None):
     amounts = [parse_amount(cells[columns["amount"]], mark) for _, cells in rows]
     spent_is_negative = sum(1 for a in amounts if a and a < 0) > sum(1 for a in amounts if a and a > 0)
     return {"days_first": days_first if days_first is not None else found is not False,
-            "date_order_unclear": found is None and any(parse_moment(d, True) != parse_moment(d, False) for d in dates),
+            "date_order_unclear": found is None and either_order(dates),
             "decimal_mark": mark, "spent_is_negative": spent_is_negative}
 
 
@@ -60,7 +60,7 @@ def read_payment(line, cells, columns, rules, labels):
 
 
 # Pure function: every payment of a table in time order, what was skipped and how the file was read.
-def read_payments(table, mapping, days_first=None):
+def read_payments(table, mapping, days_first=None, limit=MAX_PAYMENTS):
     columns = clean_mapping(mapping, len(table["columns"]))
     rules, labels = conventions(table["rows"], columns, days_first), CardLabels()
     payments, skipped, seen = [], {}, set()
@@ -79,8 +79,8 @@ def read_payments(table, mapping, days_first=None):
     if not payments:
         reasons = "; ".join(f"{s['reason'].lower()} ({s['count']})" for s in skipped.values())
         raise FileProblem(f"No payments could be read: {reasons}. Check that the right columns are chosen.")
-    if len(payments) > MAX_PAYMENTS:
-        raise FileProblem(f"The file has {len(payments):,} payments and the limit is {MAX_PAYMENTS:,}. Split it by month and check each part.")
+    if limit and len(payments) > limit:
+        raise FileProblem(f"The file has {len(payments):,} payments and the limit is {limit:,}. Split it by month and check each part.")
     # A file with dates only would put every payment at midnight and look like one long attack.
     with_time = sum(p.pop("has_time") for p in payments) * 2 > len(payments) and any(not p["at"].endswith("T00:00:00") for p in payments)
     payments.sort(key=lambda p: p["at"])

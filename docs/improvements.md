@@ -34,7 +34,7 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 14 | Remove duplicates in the pipeline | Duplicates are counted twice in spend and in the velocity rule | Done: query 0 drops a repeated transaction id |
 | 15 | Run the Azure version once, end to end | The query and templates are checked offline, but nothing has run on Azure. One recorded run gives real latency and cost figures | Medium, uses credit |
 | 16 | Compare the rules with a simple model | Shows whether machine learning earns its complexity here | Done: it does not, on simulated data |
-| 17 | Test on public card data | All scores come from fraud the simulator invented | Large |
+| 17 | Test on public card data | All scores came from fraud this project invented | Done for the file rules, on data simulated by others. No public real data set names the card |
 | 18 | Alert workflow | An analyst could mark an alert as fraud or not, which feeds back into the scores | In progress: Release 4 |
 | 24 | Check a file of your own payments | The app can only check payments it invents, so nobody can use it for their own work | In progress: Release 4 |
 | 25 | Suggest limits from reviewed alerts | Choosing a limit by feel is guesswork; the decisions already hold the answer | In progress: Release 4 |

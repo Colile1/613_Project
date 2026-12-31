@@ -9,6 +9,9 @@ from datetime import datetime, timedelta, timezone
 
 MONTHS = {name: i + 1 for i, name in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split())}
 AMOUNT = re.compile(r"^(?P<open>[-(]?)\s*(?P<unit>[^\d.,()\-+\s]{0,4})\s*(?P<sign>[-+]?)\s*(?P<number>\d[\d.,' ]*|[.,]\d+)\s*(?P<suffix>[^\d.,()\-+]{0,6})(?P<close>[-)]?)$")
+CENTS = re.compile(r"^\d*$")
+WHOLE = {mark: re.compile(rf"^(\d*|\d{{1,3}}(([{group}' ])\d{{2,3}})*[{group}' ]\d{{3}})$") for mark, group in ((".", ","), (",", "."))}
+NOT_DIGITS = re.compile(r"\D")
 YEAR_FIRST = re.compile(r"^(\d{4})([-/.]?)(\d{1,2})\2(\d{1,2})(?!\d)")
 NUMBERS = re.compile(r"^(\d{1,2})([-/. ])(\d{1,2})\2(\d{4}|\d{2})(?!\d)")
 DAY_MONTH = re.compile(r"^(\d{1,2})[-/ ]([A-Za-z]{3,9})\.?[-/ ,]+(\d{4}|\d{2})(?!\d)")
@@ -19,7 +22,8 @@ EPOCH = re.compile(r"^(\d{10}|\d{13})$")
 
 # Pure function: plain text without odd spaces, minus signs or quotes.
 def tidy(text):
-    return re.sub(r"[\u00a0\u2007\u202f\s]+", " ", str(text or "")).replace("\u2212", "-").replace("\u2019", "'").strip()
+    text = " ".join(str(text or "").split())      # split() also knows the no-break spaces banks use in amounts
+    return text if text.isascii() else text.replace("\u2212", "-").replace("\u2019", "'")
 
 
 # Pure function: which decimal mark one amount proves, or None when it proves nothing (1,234).
@@ -48,10 +52,9 @@ def parse_amount(text, mark="."):
     if not m or (m["open"] == "(") != (m["close"] == ")"):
         return None
     whole, _, cents = m["number"].strip().partition(mark)
-    group = "," if mark == "." else "."
-    if not re.match(r"^\d*$", cents) or not re.match(rf"^(\d*|\d{{1,3}}(([{group}' ])\d{{2,3}})*[{group}' ]\d{{3}})$", whole):
+    if not CENTS.match(cents) or not WHOLE[mark].match(whole):
         return None
-    value = float(re.sub(r"\D", "", whole) + "." + (cents or "0"))
+    value = float(NOT_DIGITS.sub("", whole) + "." + (cents or "0"))
     negative = m["open"] or m["sign"] == "-" or m["close"] or m["suffix"].strip().lower() == "cr"
     return -value if negative else value
 
@@ -61,6 +64,11 @@ def day_first(texts):
     pairs = [(int(m[1]), int(m[3])) for m in (NUMBERS.match(tidy(t)) for t in texts) if m]
     day, month = sum(a > 12 for a, _ in pairs), sum(b > 12 for _, b in pairs)
     return None if day == month else day > month
+
+
+# Pure function: True when some date reads differently day first and month first (03/04/2026).
+def either_order(texts):
+    return any(m and m[1] != m[3] for m in (NUMBERS.match(tidy(t)) for t in texts))
 
 
 # Pure function: (year, month, day, the rest of the text) or None.

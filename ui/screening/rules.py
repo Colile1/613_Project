@@ -15,9 +15,9 @@ CARD_HISTORY, SHARED_HISTORY = (5, 50), (20, 200)      # (payments needed, payme
 RULES = {"fast": "Many payments in 5 minutes", "slow": "Many payments in 10 minutes",
          "amount": "Unusually large amount", "repeat": "Same payment twice"}
 DEFAULTS = {"fast_on": True, "fast_limit": 5, "slow_on": True, "slow_limit": 6,
-            "amount_on": True, "amount_limit": 5.0, "amount_floor": 0.0, "repeat_on": True}
+            "amount_on": True, "amount_limit": 8.0, "amount_floor": 0.0, "repeat_on": True}
 LIMITS = {"fast_limit": (1, 1000), "slow_limit": (1, 1000), "amount_limit": (1.1, 1000), "amount_floor": (0, 1e9)}
-NEEDS_TIME = ("fast", "slow", "repeat")
+LARGE_SHARE = 0.02      # only the largest 2% of the amounts in a file can be unusual (docs/decisions/file_rules.md)
 
 
 # Keeps the most recent amounts of one group in order, so the middle one is quick to find.
@@ -84,6 +84,15 @@ def measure(payments, has_time=True):
             "fast": window_counts(payments, moments, FAST_S) if has_time else nothing,
             "slow": window_counts(payments, moments, SLOW_S) if has_time else nothing,
             "repeat": repeats(payments, moments) if has_time else [None] * len(payments)}
+
+
+# Pure function: the starting limits for a file. The smallest amount worth flagging depends on the
+# file: 500 is large in a coffee shop and small at a car dealer. Rounded down to two figures.
+def starting_settings(payments):
+    amounts = sorted(p["amount"] for p in payments)
+    floor = amounts[int(len(amounts) * (1 - LARGE_SHARE))]
+    step = 10 ** (len(str(int(floor))) - 2) if floor >= 100 else 1
+    return {**DEFAULTS, "amount_floor": float(floor // step * step)}
 
 
 # Pure function: settings from a form, over the defaults and within their limits.

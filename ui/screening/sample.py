@@ -32,7 +32,7 @@ def unusual(rng, cards):
     fraud += [(at(14, 11, 10 + i, i * 7 % 60), slow, round(rng.uniform(10, 30), 2), "Airtime") for i in range(9)]
     fraud += [(at(21, 18, 41), spender, 4999.0, "Hardware")]
     fraud += [(at(day, 12, 30, s), twice, 312.4, "Groceries") for day, s in ((25, 5), (25, 48))]
-    honest = [(at(9, 10, 15), cards[3], 1890.0, "Hardware"), (at(18, 9, 40), cards[11], 2240.0, "Hardware"), (at(27, 13, 5), cards[20], 960.0, "Groceries")]
+    honest = [(at(9, 10, 15), cards[3], 2890.0, "Hardware"), (at(18, 9, 40), cards[11], 3240.0, "Hardware"), (at(27, 13, 5), cards[20], 1460.0, "Groceries")]
     honest += [(at(12, 16, 20 + i, 11 * i), cards[7], 38.0 + i, "Coffee") for i in range(7)]
     return fraud + honest
 

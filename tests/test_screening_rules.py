@@ -120,8 +120,15 @@ def test_no_suggestion_without_enough_decisions_or_when_it_would_lose_fraud():
 @pytest.mark.parametrize("change", [{"fast_limit": 0}, {"amount_limit": "x"}, {"amount_limit": float("nan")}, {"slow_limit": None}])
 def test_bad_limits_change_nothing(ctx, change):
     check = api_checks.import_sample(ctx, {})["id"]
+    before = api_checks.open_check(ctx, {"id": check})["settings"]
     assert "error" in api_checks.save_settings(ctx, {"id": check, **change})
-    assert api_checks.open_check(ctx, {"id": check})["settings"] == rules.DEFAULTS
+    assert api_checks.open_check(ctx, {"id": check})["settings"] == before
+
+
+def test_smallest_amount_worth_flagging_comes_from_the_file():
+    assert rules.starting_settings([pay(i, float(i + 1)) for i in range(1000)])["amount_floor"] == 980
+    assert rules.starting_settings([pay(0, 5.0)])["amount_floor"] == 5
+    assert rules.starting_settings([pay(i, 1234567.0) for i in range(9)])["amount_floor"] == 1200000
 
 
 def test_deleting_a_check_removes_its_payments_from_the_file(ctx):

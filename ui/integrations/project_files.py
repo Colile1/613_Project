@@ -36,6 +36,8 @@ FILES = {
     "model_decision": ("docs/decisions/model_comparison.md", "Decision: rules, not a model", "markdown"),
     "model_results": ("docs/decisions/model_study_results.md", "Rules against a simple model: results", "markdown"),
     "amount_results": ("docs/decisions/amount_rule_results.md", "Amount rule study results", "markdown"),
+    "file_rules_decision": ("docs/decisions/file_rules.md", "Decision: rules for a file of payments", "markdown"),
+    "file_rules_results": ("docs/decisions/file_rules_results.md", "File rules on public data: results", "markdown"),
 }
 
 
