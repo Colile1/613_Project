@@ -88,7 +88,8 @@ export default {
     chosen = null;
     refs = { ctx, presets: h('div', { class: 'presets' }), form: h('div'), result: h('div', { 'aria-live': 'polite' }) };
     root.append(pageHead('Fraud Lab', 'Can you get a stolen card past this pipeline?',
-      'Pick an attack or design your own. Your payments join the live stream of simulated card traffic, pass through the same windows and rules, and you see what fired and why.'),
+      'Pick an attack or design your own. Your payments join the live stream of simulated card traffic, pass through the same windows and rules, and you see what fired and why.',
+      [h('a', { class: 'btn tonal', href: '#/checks' }, icon('fact_check'), 'Check your own payments')]),
       refs.presets, card('Design your own', null, refs.form), refs.result);
     drawPresets(); drawForm();
     clear(refs.result, h('div', { class: 'card empty' }, 'Choose an attack above to send it through the pipeline.'));

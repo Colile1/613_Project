@@ -47,5 +47,6 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 19 | Process events incrementally | Every refresh recomputes all windows. Incremental state would lift the 20 000-event limit | Large |
 | 20 | Move `todo.md`, `log.md`, `rules.md` and `0.ps1` out of the root | Working notes are the first thing a visitor sees in the file list | Small |
 | 21 | Host the runtime and fonts with the site | Removes the dependency on jsDelivr and Google Fonts | Small, adds about 13 MB |
+| 27 | Read Excel files in Check payments | Many people have a workbook, not a CSV. Today the page tells them how to save one as CSV | Small |
 | 22 | Full accessibility audit | Keyboard focus, labels and reduced motion are handled. A screen-reader pass is still needed | Small |
 | 23 | Validate the Azure side in CI | Catches infrastructure and query mistakes without deploying or paying | Done: templates compile, `asa/check_query.py` compares both engines |

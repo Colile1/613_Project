@@ -236,3 +236,21 @@
 **Why:** Nothing had shown that the SQL works, and finding out on Azure costs credit.
 
 **Impact:** Four faults found and fixed. Several queries shared one output name, so the job would not have started; each query now has its own output. Velocity alerts were also raised when a payment left the window, about 50% more alerts than intended. `ingestion_date`, the dead-letter partition key, held a full timestamp instead of a date. Two templates wrote account keys into the deployment history. Late-arrival and out-of-order settings are not covered, because the local engine ignores them for file input.
+
+---
+
+## [2027-01-01] Check payments: the app now works on a person's own file
+
+**What was done:** Added a package `ui/screening/` and a page "Check payments". A person loads a CSV, confirms the columns, and gets alerts with reasons from four rules: many payments in 5 minutes, many in 10 minutes, an unusually large amount, and the same payment twice. Each alert is marked fraud or false alarm with a note (`ui/storage/checks.py`), the Limits tab suggests a better limit from those decisions (`tuning.py`), and the result is saved as one printable page or a CSV (`report.py`). A made-up shop (`sample.py`) lets anyone try it. Commits 530a591, 5528edb and 67416ef.
+
+**Why:** Until now the app could only check payments it invented, so nobody could use it for their own work.
+
+**How it works:** Files have separate rules from the live stream, because a file has no arrival times and a small shop is often quiet for longer than the live rule's 10 minutes. Full card numbers become "Card 3 (ends 1234)" while the file is read, before anything is stored. A value that cannot be read is left out and listed with its line number, never guessed.
+
+**Problems and lessons:** The first amount rule compared a payment only with the card's own history and raised about 30 alerts in a sample of 950 payments. It now has to be unusual for the category too. The first limit, 5 times the usual amount, had no false alerts on this project's simulator but flagged 3.1% of honest payments on public data. The limit is now 8 times, for the largest 2% of amounts only.
+
+**Tested:** 186 unit tests and 8 browser journeys. One journey does the whole job with the network switched off. On five weeks of public data the limits had never seen, 25 of 26 stolen cards were found and 1.23% of honest payments were flagged. A file of 50 000 payments takes about 4 seconds in the browser.
+
+**Not tested:** Real payment data, exports from specific South African banks or card machines, a physical phone, and a screen reader. The public data is simulated by other people and holds no rapid card testing.
+
+**Next:** Excel files, and the Azure run.

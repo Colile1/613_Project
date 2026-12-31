@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Colile1/613_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/Colile1/613_Project/actions/workflows/ci.yml)
 
-A real-time card-fraud detection pipeline that you can try to beat.
+A real-time card-fraud detection pipeline that you can try to beat, and a tool that checks a file of your own payments.
 
 **[Open the live demo](https://colile1.github.io/613_Project/)**. No login. It runs entirely in your browser; the first visit downloads about 6 MB.
 
@@ -20,12 +20,23 @@ This project streams simulated South African card payments through five stages, 
 | Slow velocity | One card makes more than 6 payments in 10 minutes | The same, spread out to avoid the first rule |
 | High amount | A payment is more than 3 times its merchant category's 10-minute average | Someone emptying an account |
 
+## Check your own payments
+
+Load a CSV from a bank, a card machine or a shop. The page finds the columns, applies four rules, and says why each payment was flagged. You mark every alert as fraud or a false alarm, it suggests better limits from those decisions, and you save a report to print or send.
+
+![Check payments: eight alerts from a sample shop, with the reason for the first one](docs/images/check-payments.png)
+
+The file never leaves your device: a browser test does the whole job with the network switched off. Full card numbers are cut to their last four digits before anything is saved. No file at hand? Choose "Try a sample shop".
+
+It is a screening aid, not proof. On five weeks of public test data that its limits had never seen, it found 25 of 26 stolen cards and flagged 1.23% of honest payments. Only 6% of its alerts were fraud, so a person has to look at each one. That data is simulated too. [Decision record](docs/decisions/file_rules.md)
+
 ## Try this in two minutes
 
 1. **Fraud Lab**: choose "Test a stolen card" and see it caught at the sixth payment. Then choose "Stay under the radar", which the slower rule catches at the seventh, and design an attack of your own that gets through.
 2. **Analytics, Detection quality**: see recall, precision and the rand value caught.
 3. **Transform, Threshold explorer**: move the velocity rule and watch false alerts trade against detection.
 4. **Query**: ask your own question with drag and drop, or SQL.
+5. **Check payments**: choose the sample shop and decide on its eight alerts.
 
 ![Detection quality: recall and precision of the three rules against labelled fraud](docs/images/detection-quality.png)
 
@@ -63,11 +74,13 @@ The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, 
 
 **Remove re-sent payments once, up front.** Clients re-send a payment when a reply is lost. One shared step drops the copy, so no window, total or rule counts it twice.
 
-All of these figures come from simulated fraud with known labels, over three random seeds. They describe the rules, not performance on real card data.
+**Test on somebody else's data.** The amount limit for files looked perfect on this project's simulator: every spike caught, no false alerts. On public data it flagged 3.1% of honest payments. The limits were changed, then scored on weeks they had never seen. [Decision record](docs/decisions/file_rules.md)
+
+The pipeline figures come from simulated fraud with known labels, over three random seeds. They describe the rules, not performance on real card data.
 
 ## What I would build next
 
-One recorded Azure run with real latency and cost, a test on public card data, and alerts an analyst can mark as fraud or not. The full ranked list is in [improvements](docs/improvements.md).
+One recorded Azure run with real latency and cost, Excel files as well as CSV in Check payments, and a screen-reader pass over every page. The full ranked list is in [improvements](docs/improvements.md).
 
 ## Run it yourself
 
@@ -93,7 +106,7 @@ To deploy the Azure version, follow the [starter guide](starter_guide.md).
 
 | Folder | Contents |
 |---|---|
-| `ui/` | The app: engine (`etl/`), API (`server/`), SQL warehouse (`sqlwh/`), browser edition (`browser/`), pages (`static/`) |
+| `ui/` | The app: pipeline engine (`etl/`), checks on your own files (`screening/`), API (`server/`), SQL warehouse (`sqlwh/`), browser edition (`browser/`), pages (`static/`) |
 | `simulator/` | Sends events to Azure Event Hubs |
 | `asa/`, `infra/` | Stream Analytics query and Bicep templates |
 | `docs/` | Architecture, schema, decision records, study results |
