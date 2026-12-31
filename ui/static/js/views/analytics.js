@@ -1,9 +1,10 @@
 // analytics.js : Step 5 - the Power BI report rebuilt live: Live Operations, Fraud Trends,
 // Pipeline Health and the Card Detail drill-through, with tier / category / alert-type slicers.
-import { h, icon, clear, num, zar, time, stat, card, pageHead, tabs, table, callout, chip, dialog, code } from '../ui.js';
-import { get, post } from '../api.js';
+import { h, icon, append, clear, num, zar, time, stat, card, pageHead, tabs, table, callout, chip, dialog, code } from '../ui.js';
+import { get, post, hosted } from '../api.js';
 import { lineChart, barChart } from '../charts.js';
 import { pref, setPref } from '../prefs.js';
+import { renderQuality } from './quality.js';
 
 const CATEGORIES = ['grocery', 'fuel', 'online', 'restaurant', 'travel', 'atm', 'pharmacy'];
 let refs = {}, page = 'live', filters = {}, cardId = null, cardIds = null;
@@ -105,9 +106,9 @@ async function exportPowerBI() {
 
 async function render() {
   clear(refs.tabs, tabs([{ key: 'live', label: 'Live operations', icon: 'speed' }, { key: 'fraud', label: 'Fraud trends', icon: 'crisis_alert' },
-    { key: 'health', label: 'Pipeline health', icon: 'health_and_safety' }, { key: 'card', label: 'Card detail', icon: 'credit_card' }], page, (k) => { page = k; setPref('analytics.page', k); render(); }));
+    { key: 'quality', label: 'Detection quality', icon: 'verified' }, { key: 'health', label: 'Pipeline health', icon: 'health_and_safety' }, { key: 'card', label: 'Card detail', icon: 'credit_card' }], page, (k) => { page = k; setPref('analytics.page', k); render(); }));
   clear(refs.slicers, page === 'live' || page === 'fraud' ? slicers() : null);
-  const body = page === 'card' ? await cardDetail() : (page === 'fraud' ? fraud : page === 'health' ? health : live)(await get('/api/analytics', { page, ...filters }));
+  const body = page === 'card' ? await cardDetail() : page === 'quality' ? await renderQuality() : (page === 'fraud' ? fraud : page === 'health' ? health : live)(await get('/api/analytics', { page, ...filters }));
   clear(refs.body, body);
 }
 
@@ -117,11 +118,11 @@ export default {
     filters = { ...pref('analytics.filters', {}) };
     cardId = pref('analytics.card', null);
     refs = { tabs: h('div'), slicers: h('div', { style: { margin: '16px 0' } }), body: h('div') };
-    root.append(pageHead('Step 5 · Analyse', 'Power BI report',
-      'The three report pages from powerbi/dashboard_design.md, computed from the warehouse as it fills. Use the slicers to filter, and click a flagged card to drill through.',
-        [h('button', { class: 'btn tonal', onclick: exportPowerBI }, icon('ios_share'), 'Export for Power BI')]),
+    append(root, pageHead('Step 5 · Analyse', 'Fraud analytics',
+      'The report pages designed for Power BI, computed from the warehouse as it fills, plus a scorecard for the fraud rules. Use the slicers to filter, and click a flagged card to drill through.',
+        hosted ? null : [h('button', { class: 'btn tonal', onclick: exportPowerBI }, icon('ios_share'), 'Export for Power BI')]),
       h('div', {}, refs.tabs, refs.slicers, refs.body),
-      callout('info', 'In Power BI Desktop: Get Data \u2192 Azure Cosmos DB \u2192 fraud_pipeline, load aggregates, fraud_alerts and dead_letter, then build these pages. The measures are listed under Project files \u203a Power BI dashboard design.'));
+      hosted ? null : callout('info', 'In Power BI Desktop: Get Data \u2192 Azure Cosmos DB \u2192 fraud_pipeline, load aggregates, fraud_alerts and dead_letter, then build these pages. The measures are listed under Project files \u203a Power BI dashboard design.'));
     await render();
   },
   async update() { await render(); },

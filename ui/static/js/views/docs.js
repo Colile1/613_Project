@@ -1,11 +1,12 @@
 // docs.js : browse every project file (docs, code, infrastructure, reference data) in one place.
 import { h, clear, card, pageHead, code, icon } from '../ui.js';
-import { get } from '../api.js';
+import { get, hosted } from '../api.js';
 import { markdown } from '../markdown.js';
 import { pref, setPref } from '../prefs.js';
 
+const COURSEWORK = ['brief', 'rubric_review', 'todo', 'log', 'cost', 'starter'];   // kept out of the public demo
 let refs = {}, current = 'architecture';
-const GROUPS = [['Documentation', ['readme', 'rubric_review', 'velocity_decision', 'velocity_results', 'amount_results', 'architecture', 'schema_md', 'powerbi', 'cost', 'starter', 'todo', 'log']],
+const GROUPS = [['Documentation', ['readme', 'journeys', 'browser_decision', 'brief', 'rubric_review', 'velocity_decision', 'velocity_results', 'amount_results', 'architecture', 'schema_md', 'powerbi', 'cost', 'starter', 'todo', 'log']],
   ['Code and queries', ['producer', 'schema_py', 'asa_query', 'requirements', 'env_sample']],
   ['Infrastructure and data', ['eventhubs_bicep', 'cosmosdb_bicep', 'asa_bicep', 'deploy_ps1', 'card_metadata']]];
 
@@ -25,10 +26,11 @@ export default {
     refs = { list: h('div', { class: 'grid', style: { gap: '12px', alignContent: 'start' } }), view: h('div') };
     for (const [title, keys] of GROUPS) {
       refs.list.append(h('div', {}, h('div', { class: 'eyebrow', style: { marginBottom: '6px' } }, title), h('div', { class: 'chips' },
-        keys.map((k) => h('button', { class: 'chip', 'data-key': k, onclick: () => show(k) }, icon(byKey[k].lang === 'markdown' ? 'description' : 'code'), byKey[k].title)))));
+        keys.filter((k) => !(hosted && COURSEWORK.includes(k))).map((k) => h('button', { class: 'chip', 'data-key': k, onclick: () => show(k) }, icon(byKey[k].lang === 'markdown' ? 'description' : 'code'), byKey[k].title)))));
     }
     root.append(pageHead('Reference', 'Project files', 'Read-only view of the documentation, code, infrastructure templates and reference data that make up the project.'),
       card(null, null, refs.list, null, 'tonal'), refs.view);
-    await show(ctx.sub || pref('docs.file', current));
+    const wanted = ctx.sub || pref('docs.file', current);
+    await show(hosted && COURSEWORK.includes(wanted) ? 'architecture' : wanted);
   },
 };

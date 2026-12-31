@@ -1,6 +1,6 @@
 // overview.js : the whole pipeline on one page - live flow diagram, KPIs, environment, rubric map.
 import { h, icon, clear, num, time, stat, card, pageHead, status, snackbar, table } from '../ui.js';
-import { post } from '../api.js';
+import { post, hosted } from '../api.js';
 import { openSessions } from '../sessions.js';
 
 let refs = {};
@@ -60,9 +60,21 @@ function saved(ctx) {
       h('dt', {}, 'Open session'), h('dd', {}, s.session_name),
       h('dt', {}, 'Events stored'), h('dd', {}, num(s.events) + ' of ' + num(s.max_events)),
       h('dt', {}, 'Last write'), h('dd', {}, st.saved_at ? new Date(st.saved_at).toLocaleString('en-ZA', { hour12: false }) : 'nothing yet'),
-      h('dt', {}, 'Database file'), h('dd', {}, st.path)),
-    h('p', { class: 'muted small' }, 'Close the app or the browser at any time: the next start reopens this session, page, tabs and filters. The warehouse is rebuilt from the stored events, so it always matches them exactly.')),
+      h('dt', {}, 'Database file'), h('dd', {}, hosted ? 'this browser only' : st.path)),
+    h('p', { class: 'muted small' }, 'Close the browser at any time: your next visit reopens this session, page, tabs and filters. The warehouse is rebuilt from the stored events, so it always matches them exactly.')),
     h('button', { class: 'btn tonal', onclick: () => openSessions(() => ctx.refreshStatus(true)) }, icon('folder_open'), 'Sessions'));
+}
+
+const TOUR = [
+  ['lab', null, 'Try to commit fraud', 'Send an attack through the pipeline and see which rule catches it.'],
+  ['analytics', 'quality', 'Check the rules', 'Recall, precision and money caught against labelled fraud.'],
+  ['transform', 'threshold', 'Tune a threshold', 'Sweep the velocity rule and see noise against detection.'],
+  ['query', null, 'Ask your own question', 'Build SQL by drag and drop, or write it.'],
+];
+
+function tour(ctx) {
+  return card('Four things to try', null, h('div', { class: 'tour' }, TOUR.map(([page, sub, title, text]) =>
+    h('a', { href: '#/' + page + (sub ? '/' + sub : '') }, h('b', {}, title), h('span', { class: 'muted' }, text)))));
 }
 
 async function quick(seconds, msg, ctx) {
@@ -76,7 +88,7 @@ export default {
     refs = { flow: h('div'), kpis: h('div') };
     root.append(
       pageHead('Real-time credit card fraud monitoring', 'Pipeline overview',
-        'Follow a card transaction from the moment it is generated, through Event Hubs and Stream Analytics, into the Cosmos DB warehouse and out to the Power BI report. Click any stage to open it.',
+        'Follow a card transaction from the moment it is generated, through Event Hubs and Stream Analytics, into the Cosmos DB warehouse and out to the Power BI report. Click any stage to open it.' + (hosted ? ' Here, each Azure stage is simulated on your device.' : ''),
         [h('button', { class: 'btn', onclick: () => quick(300, 'Generated 5 simulated minutes of traffic', ctx) }, icon('play_circle'), 'Generate 5 min of data'),
          h('button', { class: 'btn tonal', onclick: () => post('/api/sim/start', { speed: 10 }).then(() => ctx.refreshStatus(true)) }, icon('stream'), 'Start live stream')]),
       refs.flow, refs.kpis,
@@ -88,13 +100,13 @@ export default {
           h('li', {}, h('div', {}, h('b', {}, 'Load. '), 'Outputs land as JSON documents in three Cosmos DB containers: aggregates, fraud_alerts and dead_letter.')),
           h('li', {}, h('div', {}, h('b', {}, 'Analyse. '), 'The Power BI report reads the containers: live KPIs, fraud trends with drill-through, and pipeline health.')))),
         h('div', { class: 'grid' }, refs.env = h('div', { class: 'grid' }),
-          card('Where each rubric criterion lives', null, table([{ key: 0, label: 'Criterion' }, { key: 1, label: 'Open in this app' }], RUBRIC, { height: '340px', wrap: true })))));
+          hosted ? tour(ctx) : card('Where each rubric criterion lives', null, table([{ key: 0, label: 'Criterion' }, { key: 1, label: 'Open in this app' }], RUBRIC, { height: '340px', wrap: true })))));
     this.update(ctx);
   },
   update(ctx) {
     if (!ctx.status) return;
     clear(refs.flow, flow(ctx));
     clear(refs.kpis, kpis(ctx));
-    clear(refs.env, saved(ctx), environment(ctx.status.env));
+    clear(refs.env, saved(ctx), hosted ? null : environment(ctx.status.env));
   },
 };

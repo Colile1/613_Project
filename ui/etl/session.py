@@ -8,7 +8,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from ui.etl import generator, ingest, transform
+from ui.etl import generator, ingest, lab, transform
 from ui.etl.enrich import get_card_metadata
 from ui.storage import repositories as repo
 from ui.storage import codec
@@ -19,6 +19,8 @@ MAX_EVENTS = 40000
 
 
 class PipelineSession(SessionStoreMixin, ResultCacheMixin):
+    max_events = MAX_EVENTS
+
     # Opens the last active session from the database (or creates the first one).
     def __init__(self, db):
         self.db = db
@@ -52,16 +54,22 @@ class PipelineSession(SessionStoreMixin, ResultCacheMixin):
                 repo.save_state(c, self.session_id, codec.to_state(self))
 
     # Generates n simulated seconds of traffic and commits them in one transaction.
-    def advance(self, n):
+    # `planned` maps a second (0 = the first one generated) to Fraud Lab payments made in it.
+    def advance(self, n, planned=None):
         with self.lock:
             new = []
-            for _ in range(int(n)):
-                if len(self.events) + len(new) >= MAX_EVENTS:
+            for second in range(int(n)):
+                if len(self.events) + len(new) >= self.max_events:
                     self.running = False
                     break
+                first_seq = self.seq
                 evs, self.seq = generator.generate_second(
                     self.config, self.rng, self.clock, self.elapsed, self.seq,
                     self.recent_ids, self.elapsed < self.burst_until)
+                if planned:
+                    lab.keep_card_free(evs, planned, generator.CARDS)
+                if planned and second in planned:
+                    evs, self.seq = lab.merge(evs, planned[second], self.clock, first_seq)
                 for ev in evs:
                     ev["_partition"] = ingest.partition_for(ev["card_id"], ev["sequence_number"])
                 new.extend(evs)
@@ -124,5 +132,5 @@ class PipelineSession(SessionStoreMixin, ResultCacheMixin):
             return {"running": self.running, "speed": self.speed, "events": len(self.events),
                     "sim_clock": generator.iso(self.clock), "elapsed_s": self.elapsed,
                     "burst": generator.is_burst(self.config, self.elapsed, self.elapsed < self.burst_until),
-                    "max_events": MAX_EVENTS, "session_id": self.session_id, "session_name": self.session_name,
+                    "max_events": self.max_events, "session_id": self.session_id, "session_name": self.session_name,
                     "was_running": self.was_running, "restored_events": self.restored_events}

@@ -55,13 +55,14 @@ def now_iso():
 
 
 class Database:
-    # Opens (or creates) the database file and applies the schema.
-    def __init__(self, path=DB_PATH):
-        self.path = Path(path)
+    # Opens (or creates) the database file and applies the schema. The in-browser
+    # edition passes journal="MEMORY": WebAssembly has no shared memory for WAL.
+    def __init__(self, path=DB_PATH, journal="WAL"):
+        self.path, self.journal = Path(path), journal
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
         self.conn = sqlite3.connect(str(self.path), check_same_thread=False, isolation_level=None)
-        self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.execute("PRAGMA journal_mode=" + journal)
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
         with self.tx() as c:
@@ -94,7 +95,7 @@ class Database:
         size = sum(p.stat().st_size for p in self.path.parent.glob(self.path.name + "*") if p.is_file())
         counts = {t: self.query("SELECT COUNT(*) FROM " + t)[0][0] for t in ("sessions", "events", "prefs", "runs", "run_lines")}
         return {"path": str(self.path), "size_bytes": size, "saved_at": self.saved_at, "tables": counts,
-                "engine": "SQLite " + sqlite3.sqlite_version + " (WAL)"}
+                "engine": "SQLite " + sqlite3.sqlite_version + " (" + self.journal + ")"}
 
     # Writes a consistent copy of the database to ui/data/backups/.
     def backup(self):

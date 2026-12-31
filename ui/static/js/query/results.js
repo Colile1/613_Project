@@ -1,6 +1,7 @@
 // results.js : query results as a sortable table or an automatic chart, with export.
-import { h, icon, clear, num, table, callout, chip } from '../ui.js';
+import { h, icon, clear, num, table, callout, chip, snackbar } from '../ui.js';
 import { lineChart, barChart } from '../charts.js';
+import { getFile } from '../api.js';
 
 const nf = new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 2 });
 const isNum = (v) => typeof v === 'number';
@@ -25,7 +26,7 @@ export function renderResults(box, res, sql, view, onView) {
   const rows = res.rows.map((r) => Object.fromEntries(res.columns.map((c, i) => [c, r[i]])));
   const sortState = { key: null, dir: 'asc' };
   const out = h('div');
-  const exportHref = (fmt) => '/api/sql/export?format=' + fmt + '&sql=' + encodeURIComponent(sql);
+  const save = async (format) => { const problem = await getFile('/api/sql/export', { sql, format }); if (problem) snackbar(problem); };
   const drawTable = () => {
     const sorted = sortState.key ? [...rows].sort((a, b) => {
       const x = a[sortState.key], y = b[sortState.key];
@@ -45,8 +46,8 @@ export function renderResults(box, res, sql, view, onView) {
         h('div', { class: 'segmented', role: 'group', 'aria-label': 'Result view' },
           h('button', { class: view === 'table' ? 'on' : '', onclick: () => onView('table') }, icon('table'), 'Table'),
           h('button', { class: view === 'chart' ? 'on' : '', onclick: () => onView('chart') }, icon('bar_chart'), 'Chart')),
-        h('a', { class: 'btn tonal sm', href: exportHref('csv') }, icon('download'), 'CSV'),
-        h('a', { class: 'btn tonal sm', href: exportHref('json') }, icon('data_object'), 'JSON'))),
+        h('button', { class: 'btn tonal sm', onclick: () => save('csv') }, icon('download'), 'CSV'),
+        h('button', { class: 'btn tonal sm', onclick: () => save('json') }, icon('data_object'), 'JSON'))),
     out);
   if (view === 'chart') clear(out, chartFor(res, rows)); else drawTable();
 }

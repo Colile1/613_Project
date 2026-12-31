@@ -2,10 +2,11 @@
 // State lives in the server's SQLite database: the open session, the last page,
 // tabs, filters and theme are restored on every start and shared by all tabs.
 import { h, icon, clear, num, time, snackbar, dialog } from './ui.js';
-import { get, post } from './api.js';
+import { get, post, hosted } from './api.js';
 import { loadPrefs, pref, setPref, prefsChangedElsewhere } from './prefs.js';
 import { openSessions } from './sessions.js';
 import overview from './views/overview.js';
+import lab from './views/lab.js';
 import extract from './views/extract.js';
 import ingest from './views/ingest.js';
 import transform from './views/transform.js';
@@ -20,6 +21,7 @@ import about from './views/about.js';
 
 const NAV = [
   { key: 'overview', label: 'Overview', icon: 'dashboard', view: overview },
+  { key: 'lab', label: 'Fraud Lab', icon: 'experiment', view: lab },
   { key: 'extract', label: 'Extract', icon: 'input', step: 1, view: extract },
   { key: 'ingest', label: 'Ingest', icon: 'move_to_inbox', step: 2, view: ingest },
   { key: 'transform', label: 'Transform', icon: 'transform', step: 3, view: transform },
@@ -27,12 +29,12 @@ const NAV = [
   { key: 'query', label: 'Query', icon: 'manage_search', view: query },
   { key: 'analytics', label: 'Analytics', icon: 'monitoring', step: 5, view: analytics },
   'divider',
-  { key: 'azure', label: 'Azure', icon: 'cloud', view: azure },
-  { key: 'tools', label: 'Tools', icon: 'build', view: tools },
+  { key: 'azure', label: 'Azure', icon: 'cloud', view: azure, localOnly: true },
+  { key: 'tools', label: 'Tools', icon: 'build', view: tools, localOnly: true },
   { key: 'docs', label: 'Project files', icon: 'folder_open', view: docs },
   { key: 'guide', label: 'User guide', icon: 'menu_book', view: guide },
   { key: 'about', label: 'About', icon: 'info', view: about },
-];
+].filter((n) => !(hosted && n.localOnly));
 
 const state = { status: null, route: null, sub: null, current: null, lastSeen: null, busy: false, sessionId: null };
 const main = document.getElementById('main');
@@ -42,12 +44,12 @@ const ctx = () => ({ status: state.status, sub: state.sub, go, refreshStatus: po
 
 function renderRail() {
   clear(document.getElementById('rail'), NAV.map((n) => n === 'divider' ? h('div', { class: 'divider' }) :
-    h('a', { href: '#/' + n.key, class: n.key === state.route ? 'active' : '', 'aria-current': n.key === state.route ? 'page' : null },
+    h('a', { href: '#/' + n.key, title: n.label, class: n.key === state.route ? 'active' : '', 'aria-current': n.key === state.route ? 'page' : null },
       h('span', { class: 'pill' }, icon(n.icon), n.step ? h('span', { class: 'step' }, n.step) : null), n.label)));
 }
 
 async function route() {
-  if (!location.hash) { location.replace('#/' + pref('route', 'overview')); return; }
+  if (!location.hash) { location.replace('#/' + pref('route', hosted ? 'lab' : 'overview')); return; }
   const [r, sub] = location.hash.replace(/^#\/?/, '').split('/');
   const item = NAV.find((n) => n.key === r) || NAV[0];
   if (item.key !== state.route) main.scrollTop = 0;
@@ -58,7 +60,11 @@ async function route() {
   state.current = item.view;
   const page = h('div', { class: 'page' });
   clear(main, page);
+  main.setAttribute('aria-busy', 'true');
   await item.view.mount(page, ctx());
+  if (!page.isConnected) return;     // the visitor has already moved on
+  main.setAttribute('aria-busy', 'false');
+  main.dataset.page = item.key + (sub ? '/' + sub : '');
   state.lastSeen = signature();
 }
 
@@ -85,13 +91,13 @@ function renderSimControls() {
 }
 
 function confirmReset() {
-  const d = dialog('Clear this session?', h('p', {}, 'This deletes every event of "' + state.status.sim.session_name + '" from the database and restarts its clock. Settings and other sessions are kept. Azure is not touched. Tip: start a new session instead to keep this one.'),
+  const d = dialog('Clear this session?', h('p', {}, 'This deletes every event of "' + state.status.sim.session_name + '" and restarts its clock. Settings and other sessions are kept. Tip: start a new session instead to keep this one.'),
     [h('button', { class: 'btn danger', onclick: async () => { await post('/api/sim/reset'); d.remove(); snackbar('Session cleared'); pollStatus(true); } }, 'Clear events')]);
 }
 
 function welcomeBack(s) {
   if (s.was_running) {
-    const d = dialog('Welcome back', h('p', {}, `Session "${s.session_name}" was restored with ${num(s.events)} events. The live stream was running when the app closed. Continue it?`),
+    const d = dialog('Welcome back', h('p', {}, `Session "${s.session_name}" was restored with ${num(s.events)} events. The live stream was running when you left. Continue it?`),
       [h('button', { class: 'btn', onclick: async () => { await post('/api/sim/start', { speed: s.speed }); d.remove(); pollStatus(true); } }, icon('play_arrow'), 'Resume stream')]);
   } else if (s.restored_events) {
     snackbar(`Welcome back - "${s.session_name}" restored with ${num(s.events)} events`);

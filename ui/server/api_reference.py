@@ -21,7 +21,7 @@ def reference(ctx, q):
 # GET /api/threshold - velocity threshold sweep over the session's valid events
 def threshold_view(ctx, q):
     events, result = ctx.session.result()
-    valid = [e for e in events if transform.is_valid(e)]
+    valid = [e for e in events if transform.is_valid(e) and not e.get("_lab")]
     data = threshold.sweep(valid)
     data["current"] = {"threshold": ctx.session.policy["velocity_threshold"], "window_s": ctx.session.policy["velocity_window_s"]}
     data["rate"] = ctx.session.config["rate"]

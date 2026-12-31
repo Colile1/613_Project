@@ -1,8 +1,8 @@
 // warehouse.js : Step 4 - the Cosmos DB warehouse. Three containers, six document sub-tabs,
 // search, field filter, column sort, paging, full CSV/JSON export, Open in Query, a Data model
 // view, and an optional live view of the real Azure containers.
-import { h, icon, clear, num, zar, time, card, pageHead, tabs, table, jsonDialog, download, callout, chip, code } from '../ui.js';
-import { get } from '../api.js';
+import { h, icon, clear, num, zar, time, card, pageHead, tabs, table, jsonDialog, download, callout, chip, code, snackbar } from '../ui.js';
+import { get, getFile, hosted } from '../api.js';
 import { pref, setPref } from '../prefs.js';
 import { renderModel } from './model.js';
 
@@ -32,6 +32,11 @@ function containers(d) {
 
 function select(key) { Object.assign(st, { collection: key, offset: 0, sort: null, field: '', value: '' }); remember(); render(); }
 function remember() { setPref('warehouse', { collection: st.collection, q: st.q, source: st.source, sort: st.sort, dir: st.dir, field: st.field, value: st.value, mode: st.mode }); }
+
+async function exportAll(name, format) {
+  const problem = await getFile('/api/sql/export', { table: name, format });
+  if (problem) snackbar(problem);
+}
 
 function openInQuery() {
   const filters = st.field && st.value ? [{ field: st.field, op: '=', value: st.value }] : [];
@@ -66,8 +71,8 @@ async function render() {
   const table_ = SQL_TABLE[st.collection];
   clear(refs.filter, fieldFilter(d.fields || []),
     h('div', { class: 'row' },
-      h('a', { class: 'btn tonal sm', href: `/api/sql/export?table=${table_}&format=csv`, title: 'Every document in this tab, as CSV' }, icon('download'), 'CSV (all)'),
-      h('a', { class: 'btn tonal sm', href: `/api/sql/export?table=${table_}&format=json`, title: 'Every document in this tab, as JSON' }, icon('data_object'), 'JSON (all)'),
+      h('button', { class: 'btn tonal sm', onclick: () => exportAll(table_, 'csv'), title: 'Every document in this tab, as CSV' }, icon('download'), 'CSV (all)'),
+      h('button', { class: 'btn tonal sm', onclick: () => exportAll(table_, 'json'), title: 'Every document in this tab, as JSON' }, icon('data_object'), 'JSON (all)'),
       h('button', { class: 'btn sm', onclick: openInQuery, title: 'Query this tab with the builder or SQL' }, icon('manage_search'), 'Open in Query')));
   clear(refs.meta, h('div', { class: 'row between' },
     h('span', { class: 'muted small' }, `Container ${info.container} \u00b7 written by query ${info.step} \u00b7 SQL table ${table_} \u00b7 ${num(d.total)} matching documents \u00b7 ${st.sort ? 'sorted by ' + st.sort + ' ' + st.dir : 'newest first'} \u00b7 click a header to sort, a row for its JSON`),
@@ -99,6 +104,7 @@ async function renderAzure() {
 export default {
   async mount(root, ctx) {
     st = { ...st, ...pref('warehouse', {}), offset: 0 };
+    if (hosted) st.source = 'local';
     goTo = ctx.go;
     if (ctx.sub && COLS[ctx.sub]) { st.collection = ctx.sub; st.mode = 'documents'; }
     if (ctx.sub === 'model') st.mode = 'model';
@@ -120,7 +126,7 @@ export default {
     };
     refs.body.append(refs.containers,
       h('section', { class: 'card' }, refs.tabs,
-        h('div', { class: 'toolbar', style: { margin: '16px 0 8px' } }, search, source,
+        h('div', { class: 'toolbar', style: { margin: '16px 0 8px' } }, search, hosted ? null : source,
           h('button', { class: 'btn text', onclick: () => last && download(st.collection + '-page.json', last.rows), title: 'Only the rows on this page' }, icon('download'), 'This page')),
         refs.filter, refs.meta, h('div', { style: { marginTop: '8px' } }, refs.table)));
     root.append(pageHead('Step 4 \u00b7 Load', 'Cosmos DB data warehouse',

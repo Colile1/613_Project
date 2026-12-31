@@ -6,7 +6,6 @@
 import argparse
 import sys
 import webbrowser
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ui.etl.session import PipelineSession  # noqa: E402
 from ui.integrations.process_runner import ProcessRunner  # noqa: E402
 from ui.server.http_handler import make_handler  # noqa: E402
+from ui.server.http_server import LocalServer  # noqa: E402
 from ui.storage.db import Database, DB_PATH  # noqa: E402
 from ui.storage import saved_queries, saved_views, cost_log  # noqa: E402
 from ui.sqlwh.engine import SqlWarehouse  # noqa: E402
@@ -58,7 +58,7 @@ def main():
     session = PipelineSession(db)
     ctx = SimpleNamespace(db=db, session=session, runner=ProcessRunner(db), prefs_rev=0, sql=SqlWarehouse(session, db), port=options.port)
     ctx.after_restore = lambda: after_restore(ctx)
-    server = ThreadingHTTPServer(("127.0.0.1", options.port), make_handler(ctx))
+    server = LocalServer(("127.0.0.1", options.port), make_handler(ctx))
     url = "http://127.0.0.1:%d/" % options.port
     display_start(url, ctx.session, db)
     if not options.no_browser:

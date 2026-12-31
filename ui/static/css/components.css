@@ -32,7 +32,7 @@
 .icon-btn.filled { background: var(--primary); color: var(--on-primary); }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px;
   border: 1px solid var(--outline); font: 500 12px var(--font); color: var(--on-surface-variant);
-  white-space: nowrap; background: transparent; }
+  white-space: nowrap; background: transparent; max-width: 100%; overflow: hidden; }
 .chip .icon { font-size: 16px; width: 16px; height: 16px; }
 .chip.on { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
 .chip.good { color: var(--on-surface); border-color: var(--good); }
@@ -132,3 +132,51 @@ details.card[open] summary { margin-bottom: 8px; }
   .g2, .g3, .g4, .g5, .flow { grid-template-columns: minmax(0, 1fr); }
   .span2 { grid-column: auto; }
 }
+
+.flow-node .big { margin-top: auto; }
+
+main[aria-busy="true"] .page:empty::before { content: "Loading..."; color: var(--on-surface-variant); padding: 32px; text-align: center; }
+
+/* Fraud Lab */
+.presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.preset { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; min-height: 88px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--outline); background: var(--surface-1); color: var(--on-surface); font: 14px/1.45 var(--font); }
+.preset b { font-weight: 500; font-size: 15px; }
+.preset span { color: var(--on-surface-variant); font-size: 13px; }
+.preset:hover { border-color: var(--primary); }
+.preset.on { background: var(--primary-container); border-color: var(--primary); color: var(--on-primary-container); }
+.preset.on span { color: inherit; }
+.preset:disabled { cursor: progress; }
+.lab-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+.rule { border: 1px solid var(--outline-variant); border-radius: 12px; padding: 12px 16px; }
+.rule p { margin: 6px 0 0; }
+.tour { display: grid; gap: 4px; }
+.tour a { display: grid; gap: 2px; padding: 10px 12px; margin: 0 -12px; border-radius: 8px; text-decoration: none; }
+.tour a:hover { background: var(--surface-2); }
+.tour b { font-weight: 500; }
+
+/* Start-up screen of the in-browser edition */
+.boot { position: fixed; inset: 0; z-index: 80; background: var(--surface); display: grid; place-items: center; padding: 24px; overflow: auto; }
+.boot-box { max-width: 520px; }
+.boot-box p { font-size: 15px; color: var(--on-surface-variant); margin: 12px 0 0; }
+.boot-steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; }
+.boot-steps li { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.boot-steps li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--outline); flex: none; }
+.boot-steps li.now { color: var(--on-surface); font-weight: 500; }
+.boot-steps li.now::before { border-color: var(--primary); border-right-color: transparent; animation: spin 1s linear infinite; }
+.boot-steps li.done { color: var(--on-surface-variant); }
+.boot-steps li.done::before { background: var(--primary); border-color: var(--primary); }
+.boot-note.failed { color: var(--error); }
+.boot-detail { display: block; margin-top: 8px; font: 12.5px var(--mono); color: var(--muted); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 1100px) {
+  .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .preset { min-height: 0; }
+  main .row, main select { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -1,5 +1,6 @@
 // about.js : About - the project, the author, how this app is built, and engineering notes.
 import { h, icon, card, pageHead, table, chip } from '../ui.js';
+import { hosted } from '../api.js';
 
 const STACK = [
   ['Data source', 'Python simulator (simulator/producer.py, schema.py)', 'Poisson arrivals, bursts, 2% duplicates, 5% out-of-order, 1% late, log-normal ZAR amounts'],
@@ -26,24 +27,25 @@ const NOTES = [
 export default {
   mount(root) {
     root.append(
-      pageHead('About', 'Real-time credit card fraud monitoring', 'ITRI613 Databases 1 \u00b7 Streaming data pipeline project, 2026'),
+      pageHead('About', 'Real-time credit card fraud monitoring', 'Streaming data pipeline project, 2026'),
       h('div', { class: 'grid g2' },
         card('The project', null, h('div', {},
-          h('p', {}, 'A bank must flag suspicious card activity within seconds, not after a nightly batch run. This project streams simulated South African card transactions through Azure: Event Hubs ingests them, Stream Analytics applies event-time windows and fraud rules, Cosmos DB stores the results as JSON documents, and Power BI turns them into an operational dashboard.'),
-          h('p', {}, 'The two fraud rules are velocity (more than 5 transactions per card in 5 minutes) and amount anomaly (a payment above 3 times the card\u2019s 10-minute average). Malformed events go to a dead-letter container for audit.'),
+          h('p', {}, 'A bank must flag suspicious card activity within seconds, not after a nightly batch run. This project is a streaming pipeline designed for Azure: Event Hubs ingests simulated South African card transactions, Stream Analytics applies event-time windows and fraud rules, Cosmos DB stores the results as JSON documents, and Power BI turns them into an operational dashboard.'),
+          hosted ? h('p', {}, h('b', {}, 'This demo is not connected to Azure. '), 'It runs a Python engine that mirrors each Azure stage, so you can try the whole pipeline for free.') : null,
+          h('p', {}, 'The two fraud rules are velocity (more than 5 transactions per card in 5 minutes) and amount anomaly (a payment above 3 times its merchant category\u2019s 10-minute average). Malformed events go to a dead-letter container for audit.'),
           h('div', { class: 'chips' }, ['Event time vs processing time', 'Partitioning', 'Windowing', 'Reference joins', 'Dead-letter routing', 'Cost control'].map((t) => chip(t, 'on'))))),
         card('Author', null, h('div', {},
           h('div', { class: 'row' }, h('div', { class: 'icon-tile' }, icon('person')),
             h('div', {}, h('h3', {}, 'Colile Sibanda'), h('div', { class: 'muted' }, 'ITRI613 Databases 1 \u00b7 Semester 1'))),
-          h('p', { style: { marginTop: '12px' } }, 'Azure resources live in resource group rg-itri613-fraud (namespace itri613colile-ehns, account itri613colile-cosmos).')))),
+          h('p', { style: { marginTop: '12px' } }, 'Started as an honours project at North-West University and extended into this public demo. ', h('a', { href: 'https://github.com/Colile1/613_Project' }, 'Source code on GitHub'))))),
       card('Architecture', 'UML component diagram · docs/diagrams/architecture.svg (rebuild with python docs/diagrams/build_architecture.py)',
-        h('a', { href: '/diagram/architecture.svg', target: '_blank', title: 'Open full size' },
-          h('img', { src: '/diagram/architecture.svg', alt: 'Architecture: simulator, Event Hubs, Stream Analytics queries, Cosmos DB containers, Power BI', style: { width: '100%', height: 'auto', background: '#fff', borderRadius: '12px', border: '1px solid var(--outline-variant)' } }))),
+        h('a', { href: 'diagram/architecture.svg', target: '_blank', title: 'Open full size' },
+          h('img', { src: 'diagram/architecture.svg', alt: 'Architecture: simulator, Event Hubs, Stream Analytics queries, Cosmos DB containers, Power BI', style: { width: '100%', height: 'auto', background: '#fff', borderRadius: '12px', border: '1px solid var(--outline-variant)' } }))),
       card('Technology stack', null, table([{ key: 0, label: 'Layer' }, { key: 1, label: 'Technology' }, { key: 2, label: 'Role in the pipeline' }], STACK, { wrap: true })),
       card('How this control centre works', null, h('div', {},
-        h('p', {}, 'The app is a small Python web server (ui/) that serves this page on 127.0.0.1. Its ETL engine reuses simulator/schema.py and re-implements each Stream Analytics query step in Python, with the same time policies, windows, thresholds and document shapes, so the whole pipeline can be shown and tested without spending Azure credit.'),
-        h('p', {}, 'The Azure page drives the real resources: it runs producer.py against Event Hubs and, when azure-cosmos is installed, reads the live containers. Secrets in simulator/.env are never sent to the browser.'),
-        h('p', {}, 'Everything is saved in a SQLite database (ui/data/control_centre.db): the raw event log of each session, its settings, clock and random-generator state, the UI preferences and every Azure run log. The warehouse is rebuilt from the stored events, so a restart continues exactly where you stopped, with identical documents.'))),
+        h('p', {}, hosted ? 'There is no server behind this page. The Python engine runs in a Web Worker on your device, compiled to WebAssembly, and answers the same API calls as the downloadable app. Its ETL engine' : 'The app is a small Python web server (ui/) that serves this page on 127.0.0.1. Its ETL engine', ' reuses simulator/schema.py and re-implements each Stream Analytics query step in Python, with the same time policies, windows, thresholds and document shapes, so the whole pipeline can be shown and tested without spending Azure credit.'),
+        hosted ? null : h('p', {}, 'The Azure page drives the real resources: it runs producer.py against Event Hubs and, when azure-cosmos is installed, reads the live containers. Secrets in simulator/.env are never sent to the browser.'),
+        h('p', {}, 'Everything is saved in a SQLite database: the raw event log of each session, its settings, clock and random-generator state, and the UI preferences. The warehouse is rebuilt from the stored events, so a restart continues exactly where you stopped, with identical documents.'))),
       card('Engineering notes', 'Found while mirroring the pipeline step by step, and how each was handled',
         table([{ key: 0, label: 'Topic' }, { key: 1, label: 'Finding' }, { key: 2, label: 'Status' }], NOTES, { wrap: true })));
   },

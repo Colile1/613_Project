@@ -65,6 +65,14 @@ def amount_alerts(groups, multiplier, wm, size=timedelta(minutes=10)):
     return docs
 
 
+# Pure function: (average, payments) of one category over the 10 minutes that ended
+# at the start of ts's minute - the single CategoryAvg row query step 5 joins to.
+def category_baseline(valid, category, ts, size=timedelta(minutes=10)):
+    end = floor_minute(ts)
+    amounts = [e["amount"] for e in valid if e["merchant_category"] == category and end - size <= e["_ts"] < end]
+    return (sum(amounts) / len(amounts), len(amounts)) if amounts else None
+
+
 # Pure function: query step 5 as deployed - pre-aggregated category baseline.
 # CategoryAvg = AVG(amount) per merchant category over a 10-minute hopping window
 # that advances every minute. Each payment joins only the latest window that

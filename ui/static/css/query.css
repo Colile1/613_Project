@@ -27,9 +27,9 @@ th.sorted .sort-icon { opacity: 1; color: var(--primary); }
   transition: background .12s, border-color .12s; }
 .zone.over { border-color: var(--primary); background: var(--primary-container); }
 .zone .hint { color: var(--muted); font-size: 12.5px; }
-.zone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
+.zone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
 .zone-head h4 { display: flex; align-items: center; gap: 6px; }
-.qchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 8px; background: var(--secondary-container);
+.qchip { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; padding: 4px 6px 4px 10px; border-radius: 8px; background: var(--secondary-container);
   color: var(--on-secondary-container); font: 12.5px var(--mono); cursor: grab; }
 .qchip select, .qchip input { height: 28px; font-size: 12px; padding: 0 6px; border-radius: 6px; }
 .qchip input { width: 120px; }

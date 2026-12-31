@@ -1,6 +1,6 @@
 // transform.js : Step 3 - Azure Stream Analytics. Time policy, the six query steps, live counts.
 import { h, icon, clear, num, time, stat, card, pageHead, tabs, code, callout, snackbar, chip, dialog } from '../ui.js';
-import { get, post } from '../api.js';
+import { get, post, hosted } from '../api.js';
 import { pref, setPref } from '../prefs.js';
 import { renderExplorer } from './threshold.js';
 
@@ -31,7 +31,7 @@ function policy(p) {
       field('velocity_threshold', 'Velocity: alert when count >', 1, 150, 1, ''),
       field('velocity_window_s', 'Velocity window', 30, 600, 30, ' s'),
       field('amount_multiplier', 'High amount: x rolling avg', 1.5, 10, 0.5, 'x')),
-    [h('button', { class: 'btn tonal', onclick: writeFiles, title: 'Copy the applied settings into asa/query.sql and infra/streamanalytics.bicep' }, icon('edit_document'), 'Write to project files'),
+    [hosted ? null : h('button', { class: 'btn tonal', onclick: writeFiles, title: 'Copy the applied settings into asa/query.sql and infra/streamanalytics.bicep' }, icon('edit_document'), 'Write to project files'),
      h('button', { class: 'btn', onclick: async () => { await post('/api/transform/policy', values); snackbar('Re-processing every event with the new settings'); refs.refresh(true); } }, icon('replay'), 'Apply and re-process')]);
 }
 
