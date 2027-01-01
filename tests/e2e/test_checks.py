@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-from tests.e2e.steps import START_MS, open_page, shot, visit
+from tests.e2e.steps import START_MS, go_offline, open_page, shot, visit
 from tests.test_screening_files import workbook
 
 CARD = "4111111111111111"
@@ -22,7 +22,7 @@ def total(page, label):
 def test_sample_is_reviewed_tuned_and_reported_without_a_network(browser, url):
     page = open_page(browser, url)
     visit(page, "checks")
-    page.context.set_offline(True)
+    go_offline(page)
     page.get_by_role("button", name="Try a sample shop").click()
     expect(page.locator(".case")).to_have_count(8, timeout=60000)
     expect(page.locator(".case-detail h3")).to_be_visible()

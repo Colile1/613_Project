@@ -302,6 +302,8 @@
 
 **Tested:** Two separate browsers, the second in phone size, with the network off: a wrong password, a file changed by one bit, and a file of another kind are all refused. 50 000 payments take about one second to save and give a file of 1.2 MB.
 
+**Live:** Commit eaec113.
+
 **Not tested:** Safari and Firefox, a physical phone, and two devices whose clocks differ.
 
 **Next:** The Azure run, when Colile starts it.

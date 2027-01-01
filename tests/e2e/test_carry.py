@@ -4,7 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-from tests.e2e.steps import open_page, shot, visit
+from tests.e2e.steps import go_offline, open_page, shot, visit
 
 PASSWORD = "plum tiger canoe seven"
 
@@ -28,7 +28,7 @@ def test_work_moves_to_another_device_with_a_password(browser, url):
     page = open_page(browser, url)
     visit(page, "checks")
     expect(page.get_by_role("button", name="Save my work")).to_be_disabled()
-    page.context.set_offline(True)      # nothing below needs a server
+    go_offline(page)      # nothing below needs a server
     page.get_by_role("button", name="Try a sample shop").click()
     page.get_by_label("Note (optional)").fill("Called the customer")
     page.locator(".case-detail").get_by_role("button", name="Fraud", exact=True).click()
@@ -51,7 +51,7 @@ def test_work_moves_to_another_device_with_a_password(browser, url):
 
     other = open_page(browser, url, width=390, height=844, has_touch=True)      # a second device: nothing is stored there
     visit(other, "checks")
-    other.context.set_offline(True)
+    go_offline(other)
     choose(other, "holiday.jpg", b"not saved work" * 10)
     expect(other.locator(".snackbar")).to_contain_text("not a file made with")
     choose(other, "changed.locked", content[:-1] + bytes([content[-1] ^ 1]))
