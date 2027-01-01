@@ -34,7 +34,7 @@ def url():
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL"))
+        b = getattr(p, os.environ.get("BROWSER", "chromium")).launch(channel=os.environ.get("BROWSER_CHANNEL"))
         yield b
         b.close()
 

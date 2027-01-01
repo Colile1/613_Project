@@ -99,7 +99,7 @@ Tests:
 python -m pip install -r requirements-dev.txt
 python -m pytest                          # engine, rules, security, build
 python -m playwright install chromium
-python -m pytest tests/e2e                # the user journeys in a real browser
+python -m pytest tests/e2e                # the user journeys in a real browser (CI adds Firefox and Safari's engine)
 ```
 
 To deploy the Azure version, follow the [starter guide](starter_guide.md).

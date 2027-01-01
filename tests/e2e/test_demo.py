@@ -1,7 +1,8 @@
 # The user journeys on the built site, in a real browser (see docs/user-journeys.md).
 # Run:  python -m playwright install chromium
 #       python -m pytest tests/e2e
-# DEMO_URL tests a deployed site instead; BROWSER_CHANNEL=chrome uses the installed Chrome;
+# DEMO_URL tests a deployed site instead; BROWSER=firefox or webkit (the engine of Safari) tests another browser;
+# BROWSER_CHANNEL=chrome uses the installed Chrome;
 # SHOTS=folder saves screenshots.
 
 import re

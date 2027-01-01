@@ -304,6 +304,8 @@
 
 **Live:** Commit eaec113.
 
-**Not tested:** Safari and Firefox, a physical phone, and two devices whose clocks differ.
+**Not tested:** A physical phone, and two devices whose clocks differ.
+
+**Later the same day:** Every browser journey also passes in Firefox and in WebKit, the engine of Safari, and CI now runs both before it deploys. WebKit showed a real fault: a first-time visitor was told "A new version is ready", although there was no older one. The offer now appears only when a new version waits behind an active one (`ui/static/js/hosted/offline.js`).
 
 **Next:** The Azure run, when Colile starts it.

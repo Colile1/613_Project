@@ -11,9 +11,9 @@ function offerReload(worker) {
   document.body.append(bar);
 }
 
-// Offers a new version once it is fully on the device. The first visit has no earlier version, so nothing is offered.
-function watch(worker) {
-  const offer = () => { if (worker.state === 'installed' && navigator.serviceWorker.controller) offerReload(worker); };
+// Offers a new version once it is fully on the device and waits behind another one. On a first visit there is no other.
+function watch(worker, registration) {
+  const offer = () => { if (worker.state === 'installed' && registration.waiting === worker && registration.active) offerReload(worker); };
   worker.addEventListener('statechange', offer);
   offer();
 }
@@ -25,8 +25,8 @@ export async function keepOffline() {
     const registration = await navigator.serviceWorker.register('sw.js');
     // The browser may have found the new version before this ran.
     const found = registration.installing || registration.waiting;
-    if (found) watch(found);
-    registration.addEventListener('updatefound', () => watch(registration.installing));
+    if (found) watch(found, registration);
+    registration.addEventListener('updatefound', () => watch(registration.installing, registration));
   } catch (err) { console.warn('The site could not be kept for offline use.', err); }
 }
 

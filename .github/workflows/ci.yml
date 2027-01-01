@@ -45,6 +45,25 @@ jobs:
         with:
           path: dist
 
+  # The same journeys in Firefox and in WebKit, the engine of Safari.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: python -m pytest tests/e2e
+        env:
+          BROWSER: ${{ matrix.browser }}
+
   # Checks the Azure side without an Azure account. It does not hold back the demo.
   azure:
     runs-on: ubuntu-latest
@@ -75,7 +94,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-    needs: [test, demo]
+    needs: [test, demo, browsers]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

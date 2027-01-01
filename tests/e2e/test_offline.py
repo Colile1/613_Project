@@ -65,6 +65,7 @@ def changing_site(url):
 def test_a_new_version_waits_until_the_visitor_agrees(browser, changing_site):
     page = open_page(browser, changing_site)
     page.evaluate("() => navigator.serviceWorker.ready.then(() => true)")
+    page.wait_for_timeout(1000)
     expect(page.locator(".snackbar.update")).to_have_count(0)
     NextVersion.released = True
     page.reload()
