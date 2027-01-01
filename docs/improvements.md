@@ -23,7 +23,7 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 8 | Automated tests | There were none. The windows and thresholds are where mistakes hide | Done: unit tests plus browser journeys |
 | 9 | CI that deploys only what passes | Shows professional practice and stops a broken demo from going live | Done: `.github/workflows/ci.yml`; runs on every push |
 | 10 | Reliable page load | The server queued 5 connections while the page needs about 45 files, so it could load blank | Done: `ui/server/http_server.py` |
-| 11 | Licence | Without one, nobody may legally reuse the code | Done: MIT |
+| 11 | Licence | A reader must know what they may do with the code | Done: all rights reserved since 1 January 2027, MIT before that |
 
 ## Priority 3: next steps
 

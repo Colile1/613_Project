@@ -112,4 +112,6 @@ To deploy the Azure version, follow the [starter guide](starter_guide.md).
 | `docs/` | Architecture, schema, decision records, study results |
 | `tests/` | Unit tests and browser journeys |
 
-Built by Colile Sibanda. It began as an honours project for ITRI613 Databases at North-West University. All names, cards and payments are fictional. [MIT licence](LICENSE).
+Built by Colile Sibanda. It began as an honours project for ITRI613 Databases at North-West University. All names, cards and payments are fictional.
+
+Copyright © 2026-2027 Colile Sibanda. All rights reserved. The source is public to read and evaluate, not to reuse: see [LICENSE](LICENSE). Fonts, icons and the Python runtime keep their own licences.
