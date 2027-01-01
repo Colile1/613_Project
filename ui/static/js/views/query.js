@@ -152,7 +152,7 @@ async function library() {
   const body = h('div');
   const row = (title, sql, actions) => h('div', { class: 'card outlined', style: { padding: '10px 14px' } },
     h('div', { class: 'row between' }, h('b', {}, title), h('div', { class: 'row' }, actions)),
-    h('pre', { class: 'code', style: { maxHeight: '96px', marginTop: '6px' } }, sql));
+    code(sql, { style: { maxHeight: '96px', marginTop: '6px' } }));
   const open = (sql, builder, mode) => h('button', { class: 'btn sm', onclick: () => { d.remove(); load(sql, builder, mode); } }, 'Open');
   const del = (q) => h('button', { class: 'icon-btn', title: 'Delete', onclick: async () => {
     if (!(await confirmDialog('Delete saved query?', 'Delete "' + q.name + '"?'))) return;

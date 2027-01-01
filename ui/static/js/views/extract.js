@@ -1,5 +1,5 @@
 // extract.js : Step 1 - the data source. Simulator controls, live event feed, schema, reference data.
-import { h, icon, clear, num, zar, time, pct, stat, card, pageHead, tabs, table, jsonDialog, flagChips, snackbar, code, callout } from '../ui.js';
+import { h, icon, clear, num, zar, time, pct, stat, card, pageHead, tabs, table, jsonDialog, flagChips, snackbar, code, callout, prose } from '../ui.js';
 import { get, post } from '../api.js';
 import { markdown } from '../markdown.js';
 import { pref, setPref } from '../prefs.js';
@@ -85,7 +85,7 @@ function referenceTab() {
 async function body() {
   if (tab === 'feed') return data.recent.length ? table(FEED_COLS, data.recent, { onRow: (r) => jsonDialog('Event #' + r.sequence_number, Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('_')))) })
     : callout('info', 'No events yet. Press play in the top bar, or use the fast-forward button to generate one simulated minute.');
-  if (tab === 'schema') return h('div', { class: 'md card outlined', html: markdown((await get('/api/file', { key: 'schema_md' })).content.split('## Card Metadata')[0]) });
+  if (tab === 'schema') return prose(markdown((await get('/api/file', { key: 'schema_md' })).content.split('## Card Metadata')[0]), 'md card outlined');
   if (tab === 'reference') return referenceTab();
   return code((await get('/api/file', { key: 'producer' })).content);
 }

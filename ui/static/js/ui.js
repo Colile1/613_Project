@@ -1,4 +1,5 @@
 // ui.js : DOM helpers and small Material components (cards, tabs, tables, dialogs).
+import { press, scroller, showModal } from './focus.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -72,28 +73,26 @@ export function table(columns, rows, opts = {}) {
     if (!sort || c.sortable === false) return h('th', { class: c.num ? 'num' : '' }, c.label);
     const active = sort.key === c.key;
     return h('th', { class: (c.num ? 'num ' : '') + 'sortable' + (active ? ' sorted' : ''), tabindex: 0, 'aria-sort': active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none',
-      onclick: () => sort.onSort(c.key), onkeydown: (e) => { if (e.key === 'Enter') sort.onSort(c.key); } },
+      onclick: () => sort.onSort(c.key), onkeydown: press(() => sort.onSort(c.key)) },
       c.label, h('span', { class: 'icon sort-icon' }, active ? (sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'));
   }));
   const body = rows.map((r) => h('tr', {
     class: [opts.onRow ? 'click' : '', opts.rowClass ? opts.rowClass(r) : ''].join(' '),
-    onclick: opts.onRow ? () => opts.onRow(r) : null },
+    tabindex: opts.onRow ? 0 : null, onclick: opts.onRow ? () => opts.onRow(r) : null, onkeydown: opts.onRow ? press(() => opts.onRow(r)) : null },
     columns.map((c) => {
       const v = c.fmt ? c.fmt(r[c.key], r) : r[c.key];
       return h('td', { class: c.num ? 'num' : '', title: typeof v === 'string' ? v : null }, v === null || v === undefined ? '-' : v);
     })));
-  return h('div', { class: 'table-wrap' + (opts.wrap ? ' wrap' : ''), style: opts.height ? { maxHeight: opts.height } : null },
-    h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
+  return scroller(h('div', { class: 'table-wrap' + (opts.wrap ? ' wrap' : ''), style: opts.height ? { maxHeight: opts.height } : null },
+    h('table', {}, h('thead', {}, head), h('tbody', {}, body))));
 }
 
 export function dialog(title, content, actions = []) {
   const back = h('div', { class: 'dialog-back', onclick: (e) => { if (e.target === back) back.remove(); } });
   const close = h('button', { class: 'btn text', onclick: () => back.remove() }, 'Close');
-  back.append(h('div', { class: 'dialog', role: 'dialog', 'aria-label': title },
+  back.append(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: -1 },
     h('h2', {}, title), content, h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, actions, close)));
-  document.body.append(back);
-  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { back.remove(); document.removeEventListener('keydown', esc); } });
-  return back;
+  return showModal(back);
 }
 
 // Material replacement for window.prompt: resolves to the text, or null on cancel.
@@ -119,7 +118,7 @@ export function confirmDialog(title, text, action = 'Delete') {
 export function jsonDialog(title, obj) {
   const text = JSON.stringify(obj, null, 2);
   const copy = h('button', { class: 'btn tonal', onclick: () => { navigator.clipboard.writeText(text); snackbar('Copied to clipboard'); } }, icon('content_copy'), 'Copy');
-  return dialog(title, h('pre', { class: 'code' }, text), [copy]);
+  return dialog(title, code(text), [copy]);
 }
 
 let snackTimer;
@@ -131,7 +130,13 @@ export function snackbar(msg) {
   snackTimer = setTimeout(() => s.remove(), 3200);
 }
 
-export const code = (text) => h('pre', { class: 'code' }, text);
+export const code = (text, attrs = {}) => scroller(h('pre', { class: 'code', ...attrs }, text));
+// A project document that markdown.js turned into HTML.
+export const prose = (html, cls = 'md') => {
+  const el = h('div', { class: cls, html });
+  el.querySelectorAll('.table-wrap, pre').forEach(scroller);
+  return el;
+};
 export const callout = (iconName, body, kind = '') => h('div', { class: 'callout ' + kind }, icon(iconName), h('div', {}, body));
 export const chip = (label, kind = '', iconName) => h('span', { class: 'chip ' + kind }, iconName ? icon(iconName) : null, label);
 export const status = (ok, label) => chip(label, ok ? 'good' : 'warn', ok ? 'check_circle' : 'error');

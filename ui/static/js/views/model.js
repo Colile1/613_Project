@@ -1,6 +1,7 @@
 // model.js : Data model view - how the warehouse tables are produced and related,
 // with on-demand field profiles (nulls, distinct values, range, most common values).
 import { h, icon, clear, num, card, table, callout, chip } from '../ui.js';
+import { press } from '../focus.js';
 import { get } from '../api.js';
 import { setPref } from '../prefs.js';
 
@@ -16,7 +17,7 @@ function diagram(schema, onPick) {
   const rows = Object.fromEntries(schema.tables.map((t) => [t.name, t.rows]));
   const W = 960, rowH = 66, top = 40, nodeH = 50, X = [10, 350, 690], NW = [250, 270, 260];
   const H = top + MIDDLE.length * rowH + 10;
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'model-svg', role: 'img', 'aria-label': 'Data lineage from Event Hubs and card reference data through the seven Stream Analytics queries into the three Cosmos DB containers' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'model-svg', role: 'group', 'aria-label': 'Data lineage from Event Hubs and card reference data through the seven Stream Analytics queries into the three Cosmos DB containers' });
   [['SOURCES', X[0]], ['STREAM ANALYTICS OUTPUTS (tables)', X[1]], ['COSMOS DB CONTAINERS', X[2]]].forEach(([t, x]) => svg.append(s('text', { x, y: 18, class: 'lane' }, t)));
   const yMid = (i) => top + i * rowH + nodeH / 2;
   const edge = (x1, y1, x2, y2, cls = '') => svg.append(s('path', { d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, class: 'edge ' + cls }));
@@ -26,7 +27,7 @@ function diagram(schema, onPick) {
     g.append(s('text', { x: x + 12, y: y - 4, 'font-size': 13, 'font-weight': 600 }, title));
     g.append(s('text', { x: x + 12, y: y + 13, class: 'sub' }, sub));
     g.addEventListener('click', () => onPick(pick));
-    g.addEventListener('keydown', (e) => { if (e.key === 'Enter') onPick(pick); });
+    g.addEventListener('keydown', press(() => onPick(pick)));
     svg.append(g);
   };
   const cardsY = yMid(0), eventsY = (yMid(2) + yMid(3)) / 2;

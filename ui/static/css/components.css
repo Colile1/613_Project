@@ -83,6 +83,7 @@ input[type=checkbox] { accent-color: var(--primary); width: 18px; height: 18px; 
 .dialog-back { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .dialog { background: var(--surface-1); border-radius: 28px; padding: 24px; width: min(720px, 100%); max-height: 86vh;
   display: flex; flex-direction: column; gap: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.dialog:focus { outline: none; }
 .dialog .code { max-height: 60vh; }
 .snackbar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #2f3036; color: #f1f0f7;
   padding: 12px 20px; border-radius: 8px; box-shadow: var(--shadow); z-index: 60; font-size: 14px; max-width: 90vw; }
@@ -197,6 +198,7 @@ ul.plain { margin: 0; padding-left: 18px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+main[tabindex]:focus-visible { outline-offset: -3px; }
 @media (max-width: 1100px) {
   .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-fields, .map-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

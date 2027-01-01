@@ -254,3 +254,33 @@
 **Not tested:** Real payment data, exports from specific South African banks or card machines, a physical phone, and a screen reader. The public data is simulated by other people and holds no rapid card testing.
 
 **Next:** Excel files, and the Azure run.
+
+---
+
+## [2027-01-01] Release 5: Excel files, offline use, a faster engine, accessibility
+
+**What was done:** Six improvements that cost nothing to run.
+
+1. **Faster engine.** `ui/etl/timeutil.py` reads dates with Python's own fast function. The browser demo now holds 40 000 events, the same as the local app, up from 20 000. Commit 1fde8ef.
+2. **Tidy root folder.** The old Azure commands are now `infra/manual_commands.ps1` and the coding rules are `docs/coding_rules.md`.
+3. **Excel and several files.** Check payments reads `.xlsx` workbooks (`ui/screening/workbook.py`), files with separate debit and credit columns, and several files in one check (`files.py`). Commit aa3beff.
+4. **Opening hours and keyboard.** A fifth rule flags payments outside the hours a shop is open. It is off until the hours are set. Alerts can be reviewed without a mouse.
+5. **Everything from one site, and offline.** The Python runtime (`site/runtime.py`) and the fonts (`ui/static/fonts/`) are now part of the site. A service worker (`site/service-worker.js`) keeps a copy on the device, so the site opens without a connection after one visit and can be installed.
+6. **Accessibility check.** `tests/e2e/test_accessibility.py` checks every page with axe-core, in light mode on a computer and dark mode on a phone.
+
+**Why:** Many people have a workbook and not a CSV. Two outside servers (jsDelivr and Google Fonts) could break the site, and working offline proves that a file never leaves the device.
+
+**How offline use works:** `site/build.py` writes the list of files into `sw.js`, with a version that is a hash of all of them. The first visit copies the files to the device. A later release is downloaded in the background, and a bar offers "Reload". Nothing changes until the visitor agrees, so one visit never mixes two versions.
+
+**Problems and lessons:**
+
+- A fast click or key press could decide the *previous* alert while the next one was loading. Decisions now belong to the selected alert, and its buttons are off while it loads (`ui/static/js/checks/review.js`).
+- A new version already downloading when the page started was never offered. Found while writing the update test (`ui/static/js/hosted/offline.js`).
+- The accessibility check found 87 problems with four causes: a grey that was slightly too light, scrolling tables a keyboard could not reach, charts without a name, and a drawing with buttons marked as a plain picture. It did not find a fifth: table rows that opened only with a mouse. Dialogs also let the keyboard wander into the page behind them. All are fixed, most of them in `ui/static/js/focus.js`.
+- Excel stores a full card number as a rounded number, so its last digit is lost. The app leaves out such lines and says why.
+
+**Tested:** Unit tests, and browser journeys for: working offline after one visit, no request to any other server, accepting a new version, and dialogs with the keyboard only. Workbook and CSV of the same 50 000 payments give the same alerts.
+
+**Not tested:** Real bank or card-machine exports, a physical phone, installing the app on a phone, a person using a screen reader, and anything on Azure.
+
+**Next:** The 30-minute Azure run. It costs credit, so Colile starts it.

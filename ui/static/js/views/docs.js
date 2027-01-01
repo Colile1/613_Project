@@ -1,5 +1,5 @@
 // docs.js : browse every project file (docs, code, infrastructure, reference data) in one place.
-import { h, clear, card, pageHead, code, icon } from '../ui.js';
+import { h, clear, card, pageHead, code, icon, prose } from '../ui.js';
 import { get, hosted } from '../api.js';
 import { markdown } from '../markdown.js';
 import { pref, setPref } from '../prefs.js';
@@ -16,7 +16,7 @@ async function show(key) {
   const f = await get('/api/file', { key });
   [...refs.list.querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.key === key));
   const progress = f.progress ? h('span', { class: 'chip on' }, `${f.progress.done} done \u00b7 ${f.progress.open} open`) : null;
-  clear(refs.view, card(f.title, f.path, f.lang === 'markdown' ? h('div', { class: 'md', html: markdown(f.content) }) : code(f.content), progress));
+  clear(refs.view, card(f.title, f.path, f.lang === 'markdown' ? prose(markdown(f.content)) : code(f.content), progress));
 }
 
 export default {

@@ -93,7 +93,7 @@ export function barChart({ items, color = '--s1', fmt = (v) => v.toLocaleString(
   const max = Math.max(...items.map((d) => d.v)) || 1;
   const draw = (W) => {
     const labelW = Math.min(170, W * 0.32), valueW = 96, iw = Math.max(20, W - labelW - valueW);
-    const svg = s('svg', { width: W, height, role: 'img' });
+    const svg = s('svg', { width: W, height, role: 'img', 'aria-label': items.map((d) => `${d.k}: ${fmt(d.v)}`).join(', ') });
     items.forEach((d, i) => {
       const y = 4 + i * 34, w = Math.max(2, (d.v / max) * iw);
       const g = s('g', { class: onClick ? 'bar click' : 'bar' });

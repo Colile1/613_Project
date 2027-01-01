@@ -41,8 +41,8 @@ function policy(p) {
 async function writeFiles() {
   const d = await get('/api/transform/files-preview');
   const changed = d.files.filter((f) => f.changed);
-  const view = (diff) => h('pre', { class: 'code diff' }, diff.split('\n').map((l) =>
-    h('span', { class: l.startsWith('+') && !l.startsWith('+++') ? 'add' : l.startsWith('-') && !l.startsWith('---') ? 'del' : '' }, l + '\n')));
+  const view = (diff) => code(diff.split('\n').map((l) =>
+    h('span', { class: l.startsWith('+') && !l.startsWith('+++') ? 'add' : l.startsWith('-') && !l.startsWith('---') ? 'del' : '' }, l + '\n')), { class: 'code diff' });
   const dlg = dialog('Write settings to project files?', h('div', { class: 'grid' },
     h('p', { class: 'muted' }, 'Uses the applied settings (press "Apply and re-process" first if you moved a slider). Only the lines shown change.'),
     changed.length ? changed.map((f) => h('div', {}, h('b', {}, f.file), view(f.diff)))

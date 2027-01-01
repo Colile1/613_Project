@@ -1,7 +1,7 @@
 // azure.js : Azure page - Run (producer.py), Settings (.env, packages), Deploy (sign in,
 // deploy, start/stop, delete) and Cost (estimate + session log). Every action has a
 // button; the shared console below shows live output and the saved run history.
-import { h, icon, clear, card, pageHead, status, callout, snackbar, tabs } from '../ui.js';
+import { h, icon, clear, card, pageHead, status, callout, code, snackbar, tabs } from '../ui.js';
 import { get } from '../api.js';
 import { pref, setPref } from '../prefs.js';
 import { runConsole, startTask } from '../runner_view.js';
@@ -50,7 +50,7 @@ function commands() {
   return card('Terminal equivalents', 'What the buttons run, if you prefer a terminal', h('div', { class: 'grid' }, COMMANDS.map(([t, c]) =>
     h('div', {}, h('div', { class: 'row between' }, h('b', { class: 'small' }, t),
       h('button', { class: 'btn text sm', onclick: () => { navigator.clipboard.writeText(c); snackbar('Command copied'); } }, icon('content_copy'), 'Copy')),
-      h('pre', { class: 'code' }, c)))));
+      code(c)))));
 }
 
 async function render() {

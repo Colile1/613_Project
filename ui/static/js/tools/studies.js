@@ -1,5 +1,5 @@
 // studies.js : Tools > Studies - run the rule and model studies and read results.
-import { h, icon, clear, card, callout } from '../ui.js';
+import { h, icon, clear, card, callout, prose } from '../ui.js';
 import { get } from '../api.js';
 import { markdown } from '../markdown.js';
 import { startTask } from '../runner_view.js';
@@ -15,7 +15,7 @@ export async function renderStudies(box, info) {
   const result = h('div');
   const show = async (key) => {
     const f = await get('/api/file', { key: info.studies[key].file_key });
-    clear(result, card(ABOUT[key][0] + ' - latest results', info.studies[key].results, h('div', { class: 'md', html: markdown(f.content) })));
+    clear(result, card(ABOUT[key][0] + ' - latest results', info.studies[key].results, prose(markdown(f.content))));
   };
   clear(box, h('div', { class: 'grid g2' }, Object.entries(ABOUT).map(([key, [title, text, record]]) => card(title, text,
     h('div', { class: 'grid' }, h('p', { class: 'small muted' }, 'Decision record: ' + record),
