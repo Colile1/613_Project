@@ -277,9 +277,12 @@
 - A fast click or key press could decide the *previous* alert while the next one was loading. Decisions now belong to the selected alert, and its buttons are off while it loads (`ui/static/js/checks/review.js`).
 - A new version already downloading when the page started was never offered. Found while writing the update test (`ui/static/js/hosted/offline.js`).
 - The accessibility check found 87 problems with four causes: a grey that was slightly too light, scrolling tables a keyboard could not reach, charts without a name, and a drawing with buttons marked as a plain picture. It did not find a fifth: table rows that opened only with a mouse. Dialogs also let the keyboard wander into the page behind them. All are fixed, most of them in `ui/static/js/focus.js`.
+- The first push of the accessibility work failed in CI, so nothing was deployed. A table that grew after it was drawn was not noticed as scrolling. Fixed in dcafaf3.
 - Excel stores a full card number as a rounded number, so its last digit is lost. The app leaves out such lines and says why.
 
 **Tested:** Unit tests, and browser journeys for: working offline after one visit, no request to any other server, accepting a new version, and dialogs with the keyboard only. Workbook and CSV of the same 50 000 payments give the same alerts.
+
+**Live:** Commit dcafaf3. All 15 browser tests pass on the public site (1 January 2027).
 
 **Not tested:** Real bank or card-machine exports, a physical phone, installing the app on a phone, a person using a screen reader, and anything on Azure.
 
