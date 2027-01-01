@@ -38,6 +38,7 @@ def test_no_page_has_a_known_accessibility_problem(browser, url, axe, scheme, wi
     page.get_by_role("button", name="Try a sample shop").click()
     expect(page.locator(".case")).to_have_count(8, timeout=60000)
     expect(page.locator(".case-detail h3")).to_be_visible()
+    page.wait_for_timeout(500)      # as in visit(): sizes are measured on the next frame
     problems["an open check"] = page.evaluate(RUN)
     found = [f"{name} > {p}" for name, rows in problems.items() for p in rows]
     assert not found, f"{len(found)} problems\n" + "\n".join(found)

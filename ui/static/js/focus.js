@@ -1,12 +1,19 @@
 // focus.js : keyboard access for shared components - scrolling boxes, clickable rows and dialogs.
 
 // A box can be reached with Tab only while it has more content than it shows, so short tables add no extra stops.
-const sizes = new ResizeObserver((entries) => entries.forEach(({ target: t }) => {
+// The table inside is watched too, because it can grow (a font arrives) while the box keeps its size.
+const sizes = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+  const t = target.tagName === 'TABLE' ? target.parentElement : target;
+  if (!t) return;
   const scrolls = t.scrollWidth > t.clientWidth || t.scrollHeight > t.clientHeight;
   if (scrolls) { t.tabIndex = 0; t.setAttribute('role', 'group'); t.setAttribute('aria-label', t.tagName === 'PRE' ? 'Text, scrolls' : 'Table, scrolls'); }
   else ['tabindex', 'role', 'aria-label'].forEach((a) => t.removeAttribute(a));
 }));
-export const scroller = (el) => { sizes.observe(el); return el; };
+export const scroller = (el) => {
+  sizes.observe(el);
+  if (el.firstElementChild?.tagName === 'TABLE') sizes.observe(el.firstElementChild);
+  return el;
+};
 
 // Key handler for something that is clickable but not a button: Enter and Space work as a click.
 export const press = (act) => (e) => {
