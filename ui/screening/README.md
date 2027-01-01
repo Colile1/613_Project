@@ -18,6 +18,7 @@ no database, no network. `ui/server/api_checks.py` connects it to `ui/storage/ch
 | `report.py` | The result as one page to print, and as a CSV of flagged payments |
 | `public_study.py` | Scores the limits on public card data (run by hand, needs the download) |
 | `sample.py` | A made-up month at a corner shop, to try it without a file |
+| `work.py` | All checks as one text to move to another device, and the strict reading of such a text |
 
 The velocity rules count exactly like the live pipeline (`tests/test_screening_rules.py` compares them). The amount rule
 differs on purpose: the live rule looks at the last 10 minutes of a category, and a small shop is often quiet for longer.

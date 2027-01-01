@@ -68,6 +68,12 @@ The live-stream engine is not reused for files. Its amount rule compares a payme
 | 5 | Host the runtime and fonts with the site; install it and use it offline | 21, 31 | The site opens with the network off, and asks no other server for anything | Done |
 | 6 | Automated accessibility check on every page | 22 | No known problem on any page, in CI | Done |
 
+## Release 6: take your work to another device
+
+| Step | Work | Items | Done when | Status |
+|---|---|---|---|---|
+| 1 | Save every check as one file locked with a password, and open it elsewhere | 32 | A second device shows the same alerts, decisions and notes; a wrong password or a changed file is refused | Done |
+
 ## Not planned
 
 User accounts, a hosted database, and any feature that sends a visitor's payments to a server. Each adds cost or risk without helping any journey in `user-journeys.md`.

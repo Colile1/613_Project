@@ -26,7 +26,7 @@ Load a CSV or Excel file from a bank, a card machine or a shop, or several files
 
 ![Check payments: eight alerts from a sample shop, with the reason for the first one](docs/images/check-payments.png)
 
-The file never leaves your device: a browser test does the whole job with the network switched off. Full card numbers are cut to their last four digits before anything is saved. No file at hand? Choose "Try a sample shop".
+The file never leaves your device: a browser test does the whole job with the network switched off. Full card numbers are cut to their last four digits before anything is saved. To continue on another device, save your work as one file locked with a password and open it there; no account is needed. No file at hand? Choose "Try a sample shop".
 
 It is a screening aid, not proof. On five weeks of public test data that its limits had never seen, it found 25 of 26 stolen cards and flagged 1.23% of honest payments. Only 6% of its alerts were fraud, so a person has to look at each one. That data is simulated too. [Decision record](docs/decisions/file_rules.md)
 
@@ -71,6 +71,8 @@ The design targets Azure: Event Hubs, Stream Analytics, Cosmos DB and Power BI, 
 **Test the cloud code without the cloud.** Running the SQL in Microsoft's own engine showed that it would not have started on Azure, and that sliding windows kept raising alerts after an attack had stopped. Both are fixed, and [asa/check_query.py](asa/check_query.py) now compares about 21 000 output rows between the two engines.
 
 **Keep rules, not a model.** A logistic regression with the same inputs caught fewer slow attacks (89% against 98%) for a similar number of false alerts. Given one more input it looked almost perfect, because it had learned a quirk of the simulator: small payments are always fraud there. That result was rejected. [Decision record](docs/decisions/model_comparison.md)
+
+**A locked file instead of accounts.** Accounts would put other people's payments on a server. One encrypted file moves the work between devices, and keeps the promise that nothing is uploaded. [Decision record](docs/decisions/moving_work.md)
 
 **Remove re-sent payments once, up front.** Clients re-send a payment when a reply is lost. One shared step drops the copy, so no window, total or rule counts it twice.
 

@@ -74,7 +74,7 @@ def test_own_bank_file_is_read_masked_and_kept(browser, url):
     page.get_by_role("link", name="All checks").click()
     page.get_by_role("button", name="Delete till export").click()
     page.get_by_role("button", name="Delete", exact=True).last.click()
-    expect(page.get_by_text("Your checks")).to_have_count(0, timeout=20000)
+    expect(page.get_by_role("heading", name="Your checks")).to_have_count(0, timeout=20000)
     assert page.problems == []
 
 

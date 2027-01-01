@@ -40,6 +40,9 @@ def test_no_page_has_a_known_accessibility_problem(browser, url, axe, scheme, wi
     expect(page.locator(".case-detail h3")).to_be_visible()
     page.wait_for_timeout(500)      # as in visit(): sizes are measured on the next frame
     problems["an open check"] = page.evaluate(RUN)
+    visit(page, "checks")
+    page.get_by_role("button", name="Save my work").click()
+    problems["the password dialog"] = page.evaluate(RUN)
     found = [f"{name} > {p}" for name, rows in problems.items() for p in rows]
     assert not found, f"{len(found)} problems\n" + "\n".join(found)
 

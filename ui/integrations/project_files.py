@@ -37,6 +37,7 @@ FILES = {
     "model_results": ("docs/decisions/model_study_results.md", "Rules against a simple model: results", "markdown"),
     "amount_results": ("docs/decisions/amount_rule_results.md", "Amount rule study results", "markdown"),
     "file_rules_decision": ("docs/decisions/file_rules.md", "Decision: rules for a file of payments", "markdown"),
+    "moving_work_decision": ("docs/decisions/moving_work.md", "Decision: a locked file instead of accounts", "markdown"),
     "file_rules_results": ("docs/decisions/file_rules_results.md", "File rules on public data: results", "markdown"),
 }
 

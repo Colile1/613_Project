@@ -2,7 +2,7 @@
 # Shared by the local HTTP server (http_handler.py) and the in-browser edition
 # (ui/browser), so both editions run exactly the same endpoint functions.
 
-from ui.server import api_read, api_write, api_sessions, api_query, api_reference, api_tools, api_lab, api_checks
+from ui.server import api_read, api_write, api_sessions, api_query, api_reference, api_tools, api_lab, api_checks, api_work
 
 # Safe everywhere: these only touch the visitor's own session database.
 SHARED_GET = {
@@ -17,6 +17,7 @@ SHARED_GET = {
     "/api/sql/schema": api_query.schema, "/api/sql/profile": api_query.profile,
     "/api/sql/export": api_query.export, "/api/sql/saved": api_query.saved,
     "/api/checks": api_checks.list_checks, "/api/checks/open": api_checks.open_check, "/api/checks/case": api_checks.case_view, "/api/checks/tuning": api_checks.tuning_view, "/api/checks/export": api_checks.export,
+    "/api/work": api_work.save,
 }
 SHARED_POST = {
     "/api/sim/start": api_write.sim_start, "/api/sim/stop": api_write.sim_stop, "/api/sim/speed": api_write.sim_speed,
@@ -30,6 +31,7 @@ SHARED_POST = {
     "/api/sql/view": api_query.save_view, "/api/sql/view/delete": api_query.delete_view,
     "/api/checks/preview": api_checks.preview, "/api/checks/import": api_checks.import_file, "/api/checks/sample": api_checks.import_sample,
     "/api/checks/decide": api_checks.decide, "/api/checks/settings": api_checks.save_settings, "/api/checks/delete": api_checks.delete,
+    "/api/work": api_work.open_work,
 }
 
 # Local machine only: these start processes, write project files or reach Azure.

@@ -50,5 +50,6 @@ A feature is in the public demo only if it serves a step below.
 | 3 | Mark each alert as fraud or false alarm | The next alert, with that card's payments around it | They stop halfway | Every decision is saved, and the check reopens where they left it |
 | 4 | Open Limits | One suggestion, based on their decisions | They trust it too much | It says what it cannot know: fraud that no rule flagged |
 | 5 | Press Report | One page to print or send | The reader takes an alert as proof | The report calls itself a screening aid |
+| 6 | Press Save my work, and open the file on another device | The same alerts, decisions and notes there | They expect an account, or forget the password | The page says checks stay in this browser, and that nobody can recover the password |
 
 **Success signal:** they have a report with every alert decided.

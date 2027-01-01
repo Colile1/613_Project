@@ -4,6 +4,7 @@ import { get, post, getFile } from '../api.js';
 import { importer } from '../checks/importer.js';
 import { review, money, place } from '../checks/review.js';
 import { limits } from '../checks/limits.js';
+import { carry } from '../checks/carry.js';
 
 const day = (iso) => iso.slice(0, 10);
 
@@ -22,6 +23,7 @@ async function drawStart(root, go) {
       { key: 'name', label: 'Name', fmt: (v, c) => h('a', { href: '#/checks/' + c.id }, v) }, { key: 'payments', label: 'Payments', num: true, fmt: num }, { key: 'decided', label: 'Alerts decided', num: true, fmt: num },
       { key: 'created_at', label: 'Loaded', fmt: (v) => `${day(v)} ${time(v)}` },
       { key: 'id', label: '', fmt: (v, c) => h('button', { class: 'icon-btn', title: 'Delete', 'aria-label': 'Delete ' + c.name, onclick: () => remove(c, () => drawStart(root, go)) }, icon('delete')) }], d.checks)) : null,
+    carry(d.checks.length, () => drawStart(root, go)),
     callout('info', 'This is a screening aid, not proof of fraud. On public test data the starting limits found 25 of 26 stolen cards, but most alerts were still honest payments, so each one needs a person to look at it. The study is under Project files.'));
 }
 

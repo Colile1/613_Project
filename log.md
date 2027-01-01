@@ -287,3 +287,21 @@
 **Not tested:** Real bank or card-machine exports, a physical phone, installing the app on a phone, a person using a screen reader, and anything on Azure.
 
 **Next:** The 30-minute Azure run. It costs credit, so Colile starts it.
+
+---
+
+## [2027-01-01] Take your work to another device, and a new licence
+
+**What was done:** Check payments has two new buttons. "Save my work" puts every check, with its payments, limits, decisions and notes, in one file locked with a password. "Open my work" opens that file on any device. The licence changed from MIT to all rights reserved (5db23a1).
+
+**Why:** Checks were kept in one browser and lost when its data was cleared. Accounts were considered and rejected: they would put other people's payments on a server (`docs/decisions/moving_work.md`).
+
+**How it works:** `ui/screening/work.py` writes and strictly checks the text, `ui/storage/checks.py` joins it with what is already there, and `ui/static/js/checks/vault.js` locks it with the browser's own encryption. When the same check is on both devices, the newest decision for each payment is kept.
+
+**Problems and lessons:** Each check now stores when its limits last changed (`settings_at`), because without it there was no way to tell which device had the newest limits. Older databases get the column when they are opened.
+
+**Tested:** Two separate browsers, the second in phone size, with the network off: a wrong password, a file changed by one bit, and a file of another kind are all refused. 50 000 payments take about one second to save and give a file of 1.2 MB.
+
+**Not tested:** Safari and Firefox, a physical phone, and two devices whose clocks differ.
+
+**Next:** The Azure run, when Colile starts it.

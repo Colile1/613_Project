@@ -52,5 +52,6 @@ What it takes to turn the ITRI613 coursework into a public product, ranked by ho
 | 29 | Flag payments outside opening hours | A shop owner knows when nobody should be paying | Done: off until the hours are set |
 | 30 | Review with the keyboard | Working through many alerts with a mouse is slow | Done |
 | 31 | Install the app and use it offline | It proves that files stay on the device, and it works on a bad connection | Done: opens offline after one visit |
+| 32 | Move work between devices without accounts | Checks are kept in one browser, and are lost when its data is cleared | Done: one file, locked with a password |
 | 22 | Full accessibility audit | People who use a keyboard or need strong contrast must be able to use every page | Done with axe-core on every page in CI. A person with a screen reader has not tried it yet |
 | 23 | Validate the Azure side in CI | Catches infrastructure and query mistakes without deploying or paying | Done: templates compile, `asa/check_query.py` compares both engines |
